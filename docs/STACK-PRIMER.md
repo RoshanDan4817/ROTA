@@ -208,3 +208,48 @@ The API never sees passwords. The role (lead/engineer) comes from **our** databa
 **First sign-in** (`src/auth/provision.ts`): verified email on a team's member list → engineer of that team; otherwise → lead of a new team with the 8-person sample team. Unverified email → refused.
 
 **Common errors.** `[auth] CLERK_SECRET_KEY is not set` in the API log → copy keys into `apps/api/.env`. Every call 401 with a token → the web origin doesn't match `WEB_ORIGIN`, or the API and web use keys from different Clerk applications.
+
+---
+
+## Next.js (the web app, `apps/web`)
+
+**What it is.** A React framework: each folder under `src/app/` is a URL. **Closest thing you know.** React + React Router, with the server part built in.
+
+| File | URL / role |
+|---|---|
+| `src/app/layout.tsx` | wraps every page (Clerk + data providers) |
+| `src/app/page.tsx` | `/` — sends you to your role's home |
+| `src/app/(lead)/dashboard/page.tsx` | `/dashboard` — `(lead)` is a *route group*: groups pages under one layout without adding to the URL |
+| `src/app/(lead)/layout.tsx` | lead-only shell; sends engineers to `/my-shifts` |
+| `src/app/(engineer)/…` | engineer pages, phone-friendly |
+| `src/app/sign-in/[[...sign-in]]/page.tsx` | Clerk's sign-in form (`[[...x]]` = catch-all, Clerk uses sub-paths) |
+| `src/proxy.ts` | runs before every request; sends signed-out visitors to sign-in (Next 16 renamed `middleware.ts` → `proxy.ts`) |
+
+`'use client'` at the top of a file = it runs in the browser (needed for hooks like `useState`, `useQuery`). Our data pages are all client components: they call the API with the user's token.
+
+**Commands (in `apps/web`):** `bun run dev` (http://localhost:3000), `bun run build`, `bun test` (time formatting tests).
+
+## Calling the API from the web (tRPC + React Query)
+
+```tsx
+const trpc = useTRPC();
+const { data, error, isPending, refetch } = useQuery(trpc.rota.get.queryOptions({ month }));
+const generate = useMutation(trpc.rota.generate.mutationOptions());
+generate.mutate({ month, coverage: { blockHours: 8, headcount: 1 } });
+```
+- **React Query** caches results and tracks loading/error state (like SWR).
+- `src/lib/trpc.tsx` adds `Authorization: Bearer <Clerk token>` to every call and retries when the server can't be reached (free-tier wake-up), not on real errors.
+- Types flow from the API: rename a field in a router and the web stops compiling until it's fixed.
+
+## Styling (Tailwind)
+
+Utility classes in JSX (`className="rounded-md border px-3"`). Our colours are tokens in `src/app/globals.css` (`bg-surface`, `text-muted`, `text-accent`, `bg-warning-soft`…). Shared bits: `src/components/ui.tsx` (Button, Card, PageHeader, Badge) and `src/components/States.tsx` (Loading, Empty, ErrorState) — every screen uses the same three states.
+
+## Environment files
+
+| File | For | Contains |
+|---|---|---|
+| `apps/api/.env` | API | `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `WEB_ORIGIN` |
+| `apps/web/.env.local` | web | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
+
+Both are git-ignored; `.env.example` next to each shows the keys. Anything starting `NEXT_PUBLIC_` is visible in the browser — never put a secret there.
