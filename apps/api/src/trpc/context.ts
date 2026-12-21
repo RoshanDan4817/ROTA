@@ -1,13 +1,20 @@
 import { eq } from 'drizzle-orm';
-import { fetchClerkEmail, verifyBearer } from '../auth/verify';
+import { fetchClerkEmail, sendClerkInvitation, verifyBearer } from '../auth/verify';
 import { provisionUser } from '../auth/provision';
 import type { Db } from '../db/client';
 import type { Fetcher } from '../holidays/fetcher';
 import { users, type UserRow } from '../db/schema';
 
 // The "context" every tRPC procedure receives: the database, the signed-in
-// user (or null), a clock (tests freeze it) and, in tests, a fake internet.
-export type Ctx = { db: Db; user: UserRow | null; now: () => Date; fetcher?: Fetcher };
+// user (or null), a clock (tests freeze it) and, in tests, a fake internet
+// and a fake invitation sender.
+export type Ctx = {
+  db: Db;
+  user: UserRow | null;
+  now: () => Date;
+  fetcher?: Fetcher;
+  invite?: (email: string, redirectUrl: string) => Promise<void>;
+};
 
 /** How we check tokens and look up emails — swapped for fakes in tests. */
 export interface AuthDeps {
@@ -17,7 +24,7 @@ export interface AuthDeps {
 const clerkAuth: AuthDeps = { verifyBearer, fetchEmail: fetchClerkEmail };
 
 export async function createContext(db: Db, authHeader: string | undefined, auth: AuthDeps = clerkAuth): Promise<Ctx> {
-  const base = { db, now: () => new Date() };
+  const base = { db, now: () => new Date(), invite: sendClerkInvitation };
   try {
     const verified = await auth.verifyBearer(authHeader);
     if (!verified) return { ...base, user: null };

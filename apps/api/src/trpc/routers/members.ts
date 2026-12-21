@@ -4,6 +4,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbOrTx } from '../../db/client';
 import { members, type MemberRow } from '../../db/schema';
+import { env } from '../../env';
 import { authedProcedure, leadProcedure, router } from '../init';
 
 const EMAIL_TAKEN = 'This email already belongs to a team member.';
@@ -74,6 +75,25 @@ export const membersRouter = router({
   setActive: leadProcedure.input(z.object({ id: z.string(), active: z.boolean() })).mutation(async ({ ctx, input }) => {
     await ownMember(ctx.db, ctx.user.teamId, input.id);
     const [row] = await ctx.db.update(members).set({ active: input.active }).where(eq(members.id, input.id)).returning();
+    return row!;
+  }),
+
+  // Input: { id } · Who: lead · Output: the updated row (invitedAt set)
+  // Emails an invitation; the link opens our sign-up page with their email filled in.
+  invite: leadProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    const m = await ownMember(ctx.db, ctx.user.teamId, input.id);
+    if (m.userId) throw new TRPCError({ code: 'BAD_REQUEST', message: `${m.name} has already signed up.` });
+    if (m.email.endsWith('@example.invalid')) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Sample members have no real email. Edit their email first.' });
+    }
+    if (!ctx.invite) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Invitations are not configured.' });
+    try {
+      await ctx.invite(m.email, `${env.WEB_ORIGIN}/sign-up`);
+    } catch (err) {
+      console.error('[invite]', (err as Error).message);
+      throw new TRPCError({ code: 'BAD_GATEWAY', message: 'Could not send the invitation. Please try again.' });
+    }
+    const [row] = await ctx.db.update(members).set({ invitedAt: ctx.now().toISOString() }).where(eq(members.id, m.id)).returning();
     return row!;
   }),
 });

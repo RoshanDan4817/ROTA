@@ -32,3 +32,13 @@ export async function fetchClerkEmail(clerkUserId: string): Promise<{ email: str
   const primary = user.primaryEmailAddress;
   return { email: primary?.emailAddress ?? '', verified: primary?.verification?.status === 'verified' };
 }
+
+/** Ask Clerk to email an invitation; the link opens `redirectUrl` (our sign-up page) with the email filled in. */
+export async function sendClerkInvitation(email: string, redirectUrl: string): Promise<void> {
+  await createClerkClient({ secretKey: secretKey() }).invitations.createInvitation({
+    emailAddress: email,
+    redirectUrl,
+    notify: true,
+    ignoreExisting: true, // so "Resend" works
+  });
+}

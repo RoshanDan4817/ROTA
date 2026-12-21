@@ -9,9 +9,13 @@ export { freshDb } from '../../db/testing';
 export const TEST_NOW = new Date('2026-11-30T00:00:00Z');
 
 /** Call procedures directly (no HTTP), as `user` (null = signed out). */
-export function makeCaller(db: Db, user: UserRow | null, opts: { now?: Date; fetcher?: Fetcher } = {}) {
+export function makeCaller(
+  db: Db,
+  user: UserRow | null,
+  opts: { now?: Date; fetcher?: Fetcher; invite?: (email: string, redirectUrl: string) => Promise<void> } = {},
+) {
   const now = opts.now ?? TEST_NOW;
-  return appRouter.createCaller({ db, user, now: () => now, fetcher: opts.fetcher });
+  return appRouter.createCaller({ db, user, now: () => now, fetcher: opts.fetcher, invite: opts.invite });
 }
 
 /**

@@ -39,6 +39,7 @@ export const members = sqliteTable(
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   userId: text('user_id').references(() => users.id, { onDelete: 'set null' }), // set when they sign up
   color: text('color'), // '#rrggbb', unique per team; always set by the API (nullable only for back-fill)
+  invitedAt: text('invited_at'), // last time the lead emailed them an invitation
   createdAt: createdAt(),
   updatedAt: text('updated_at').notNull().$defaultFn(now).$onUpdateFn(now),
   },
