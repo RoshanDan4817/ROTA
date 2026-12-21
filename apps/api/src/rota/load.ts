@@ -1,10 +1,11 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import type { DbOrTx } from '../db/client';
-import { members, rotas, shifts, type MemberRow, type ShiftRow } from '../db/schema';
+import { members, rotas, shifts, type MemberRow, type RotaRow, type ShiftRow } from '../db/schema';
 import type { Fetcher } from '../holidays/fetcher';
 import { ensureHolidays, holidaysFor } from '../holidays/service';
 import { carryOverFrom } from './carryOver';
+import type { SwapState } from './swap';
 import type { Assignment, Coverage, EngineInput, LockedAssignment, MemberInput } from './types';
 
 // The one bridge between the database and the pure engine: read rows, shape
@@ -60,5 +61,21 @@ export async function loadEngineInput(
     holidays: await holidaysFor(db, teamId, countries, month),
     carryOver: prev?.metrics ? carryOverFrom(prev.metrics.metrics) : {},
     locked,
+  };
+}
+
+/** Everything previewSwap needs, read fresh from the database (also used at acceptance time). */
+export async function loadSwapState(db: DbOrTx, rota: RotaRow, now: Date): Promise<SwapState> {
+  const rows = await teamMembers(db, rota.teamId);
+  const countries = [...new Set(rows.map((m) => m.countryCode))];
+  const shiftRows = await db.select().from(shifts).where(eq(shifts.rotaId, rota.id));
+  return {
+    month: rota.month,
+    coverage: { blockHours: rota.blockHours as Coverage['blockHours'], headcount: rota.headcount as Coverage['headcount'] },
+    members: rows.map(toMemberInput),
+    holidays: await holidaysFor(db, rota.teamId, countries, rota.month),
+    carryOver: rota.inputSnapshot?.carryOver ?? {},
+    assignments: shiftRows.map((s) => ({ ...toAssignment(s), id: s.id })),
+    nowUtc: now.toISOString(),
   };
 }

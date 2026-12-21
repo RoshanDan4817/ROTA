@@ -3,6 +3,7 @@ import { holidaysRouter } from './routers/holidays';
 import { meRouter } from './routers/me';
 import { membersRouter } from './routers/members';
 import { rotaRouter } from './routers/rota';
+import { swapsRouter } from './routers/swaps';
 import { teamRouter } from './routers/team';
 
 // The whole API. The web app imports only the *type* AppRouter, which gives it
@@ -13,7 +14,7 @@ export const appRouter = router({
   members: membersRouter,
   holidays: holidaysRouter,
   rota: rotaRouter,
-  // swaps (Task 15)
+  swaps: swapsRouter,
 });
 
 export type AppRouter = typeof appRouter;
