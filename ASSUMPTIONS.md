@@ -19,12 +19,42 @@ The full design is in [docs/superpowers/specs/2026-12-21-arotaa-design.md](docs/
 
 ## Fairness
 
-- **Each shift is worth points:** 1 per 8 hours, +0.5 if it touches the member's weekend, +0.25 per hour between 20:00 and 08:00 their time, +1 if quiet hours had to be relaxed. "Fair" has to be a number to be checked, and these are the things people actually mind.
+- **Each shift is worth points** that weigh what people actually mind: length, weekends, evenings and early mornings, and broken quiet hours. "Fair" has to be a number to be checked. The full breakdown is under [How points work](#how-points-work).
 - **Greedy and deterministic:** slots are filled in time order, each to the eligible person with the lowest points so far. Ties go to a member order that rotates every month. Same inputs give the same rota, and every choice can be explained in one sentence.
 - **Fairness is judged within "fairness classes": people who can cover exactly the same blocks.** India can cover 00–08 UTC and the Gulf can't. Comparing them would call India "unfair" for load only they can carry, and penalise them for it next month.
 - **Structural imbalance is shown, not hidden.** When a block's group carries more than 1.25 × the rest of the team's average, the dashboard says so, e.g. "Only 3 people can cover 00:00–08:00 UTC. They carry 44% of the month", and suggests a fix (hire into that window, or relax quiet hours). That's a staffing problem; the algorithm can't solve it by moving shifts around.
 - **Carry-over:** half of last month's difference from your class average is added to (or taken off) your starting points. So the same people don't get weekends every month, without over-correcting.
 - **"Why" for every shift** is stored when it's generated: who got it and their points vs the runner-up, plus everyone who was excluded and why (holiday name, rest, quiet hours).
+
+## How points work
+
+Every shift gets a points value **for the person who takes it**, worked out on that person's own clock. The rota gives each shift to the eligible person with the lowest running total, so heavy shifts spread out over the month. The Load page shows each person's total.
+
+| Part | Points | Why |
+|---|---|---|
+| **Base** | block hours ÷ 8: **1** for an 8 h block (0.5 for 4 h, 0.75 for 6 h, 1.5 for 12 h) | Longer shifts are more work. |
+| **Weekend** | **+0.5** if any part of the shift falls on the person's local weekend (Fri–Sat in Saudi Arabia, Qatar, Kuwait, Oman and Bahrain; Sat–Sun elsewhere) | Weekend cover costs people their time off. This is the brief's "same people end up with weekends". |
+| **Evening and early morning** | **+0.25 per hour** between 20:00 and 08:00 local, **not counting** 00:00–05:00 | Late evenings and early mornings are worse than daytime. 00:00–05:00 is excluded because it's covered by the next rule. |
+| **Quiet hours relaxed** | **+1** if the shift had to break the 00:00–05:00 rule (only when nobody else could take it) | The worst kind of shift, so it weighs the most. It's also flagged on the rota. |
+
+**Worked examples** (8-hour blocks, December 2026, computed by the app's own `slotPoints` function):
+
+| Shift (UTC) | Person and their local time | Breakdown | Points |
+|---|---|---|---|
+| Tue 1 Dec, 16:00–24:00 | Maria, New York: 11:00–19:00 | base 1 | **1.00** |
+| Tue 1 Dec, 00:00–08:00 | Rohan, India: 05:30–13:30 | base 1 + 2.5 h before 08:00 × 0.25 | **1.63** (1.625) |
+| Fri 4 Dec, 08:00–16:00 | Faisal, Riyadh: 11:00–19:00, a Friday | base 1 + weekend 0.5 | **1.50** |
+| Tue 1 Dec, 16:00–24:00 | Emma, London: 16:00–24:00 | base 1 + 4 h after 20:00 × 0.25 | **2.00** |
+| Sat 5 Dec, 16:00–24:00 | Emma, London: 16:00–24:00, a Saturday | base 1 + weekend 0.5 + 4 h × 0.25 | **2.50** |
+| Fri 25 Dec, 16:00–24:00 | Omar, Dubai: 20:00–04:00, into Saturday | base 1 + weekend 0.5 + 4 h (20:00–24:00) × 0.25 + quiet hours relaxed 1 | **3.50** |
+
+Omar's 00:00–04:00 isn't counted as evening hours, because the +1 for relaxed quiet hours already covers it. Christmas was a holiday for everyone else in the sample team, so he was the only one who could take that shift.
+
+**Carry-over between months.** Next month each person starts with **half of how far they were from their fairness group's average**: `0.5 × (their points − group average)`. Someone who did 20 points in a group averaging 18 starts the next month at +1.0, so they get slightly fewer shifts. Someone at 16 starts at −1.0. Half, not all, so one heavy month doesn't swing the next one too far. A person who is alone in their group gets 0, because there's nobody to compare them with.
+
+**Choosing.** For each shift the score is *running points this month + carry-over + this shift's points*. The lowest score wins. On a tie, the order of members rotates every month, so ties don't keep favouring the same person. The "Why" panel on each shift shows these numbers for the winner and the runner-up.
+
+**What points don't do.** They don't override the rules: holidays, 12 h rest and quiet hours are checked *before* points are compared. Points only decide between people who are all allowed to take the shift.
 
 ## Holidays
 
@@ -90,13 +120,20 @@ The first 15 minutes of work were recorded, continuously and full screen, as the
 What I'd do next, in order, and how:
 
 1. **Expo mobile app for engineers.** As described under Mobile: Expo Router with four screens, `@trpc/tanstack-react-query` with the shared router type, and `@clerk/clerk-expo` with a secure token cache. An EAS build would produce the APK. About 1–2 days for someone new to React Native.
-2. **Notifications for swaps.** Email the target when a request arrives and the requester when it's answered. Clerk doesn't send custom emails, so this means Resend's free tier, called from `swaps.create` and `swaps.respond` after the database write.
-3. **Lead edits to single shifts.** "Assign this shift to…" with the same preview and checks as swaps. The engine already treats locked shifts as fixed input.
-4. **Leave and availability per member.** A `member_unavailability(member_id, start, end, reason)` table fed into eligibility as another hard rule, next to holidays.
-5. **Better optimisation.** After the greedy pass, run a local search that tries pairwise swaps and keeps those that lower the within-class spread without breaking a rule. Report the spread before and after on the Load page so the gain is visible.
-6. **End-to-end tests.** Playwright with Clerk's testing tokens, covering lead generate → publish and engineer swap → accept, against a throwaway database. Unit and API-level tests exist today (200 across the packages); browser flows were checked by hand.
-7. **Leads of several teams, and more than one lead per team.** A `team_members` join table with roles, plus a team switcher.
-8. **Keep the API warm,** with a free uptime pinger on `/health`, or a paid instance. Left out to stay strictly free and honest about the cold start.
+2. **Attendance: clocking in to a shift.** This records that the on-call engineer actually started, so the lead can see who is covering *right now*, and spot missed or late starts.
+   - **Two ways to clock in.** (a) A **Clock in** button on the engineer's next-shift card, shown from 15 minutes before the shift starts until it ends. (b) **Automatic:** the first time the engineer signs in or opens the app during that window, they're marked present. Both are recorded with how it happened (`button` or `sign_in`), and the lead chooses which count, because opening the app is weaker evidence than pressing a button.
+   - **Data.** A new `attendance` table: `shift_id` (one row per shift), `member_id`, `clocked_in_at` (UTC), `method`. It's written by a new `attendance.clockIn` procedure, and by the auto path in the API's sign-in handling. The member is whoever holds the shift *at that moment*, so swapped shifts work.
+   - **Status, worked out when read, not stored:** *on time* (within 10 minutes of the start), *late* (with how late), *missed* (nothing by the end), *upcoming*. Times are stored in UTC and shown in each viewer's zone, like everything else.
+   - **Where it shows.** A tick or a late/missed marker on each rota cell. An "On call now: Francis, clocked in 16:02" line on the dashboard, with an alert if the current shift hasn't been clocked in 10 minutes after it starts. Attended / late / missed counts per person on the Load page.
+   - **Points stay as they are.** Fairness is about how the work is *shared out*. Attendance is a separate record and doesn't change anyone's points.
+   - **Tests:** window edges (15 minutes early allowed, after the end refused), late threshold, a swapped shift credits the new holder, a second clock-in doesn't overwrite the first, and an engineer can't clock in to someone else's shift.
+3. **Notifications for swaps.** Email the target when a request arrives and the requester when it's answered. Clerk doesn't send custom emails, so this means Resend's free tier, called from `swaps.create` and `swaps.respond` after the database write.
+4. **Lead edits to single shifts.** "Assign this shift to…" with the same preview and checks as swaps. The engine already treats locked shifts as fixed input.
+5. **Leave and availability per member.** A `member_unavailability(member_id, start, end, reason)` table fed into eligibility as another hard rule, next to holidays.
+6. **Better optimisation.** After the greedy pass, run a local search that tries pairwise swaps and keeps those that lower the within-class spread without breaking a rule. Report the spread before and after on the Load page so the gain is visible.
+7. **End-to-end tests.** Playwright with Clerk's testing tokens, covering lead generate → publish and engineer swap → accept, against a throwaway database. Unit and API-level tests exist today (200 across the packages); browser flows were checked by hand.
+8. **Leads of several teams, and more than one lead per team.** A `team_members` join table with roles, plus a team switcher.
+9. **Keep the API warm,** with a free uptime pinger on `/health`, or a paid instance. Left out to stay strictly free and honest about the cold start.
 
 ## Known small issues
 
