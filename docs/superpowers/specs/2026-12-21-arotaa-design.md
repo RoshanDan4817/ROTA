@@ -239,3 +239,12 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - **Display:** muted — 3 px stripe in the member's colour + ~10 % tint in grid cells; dots in tables/panels. Warning (relaxed) and danger (gap) styling stays distinct.
 - Deactivated members keep their colour; reset sample data reassigns from the palette start.
 - Approaches: curated palette + custom (chosen) vs random colours (clashes, near-duplicates) vs free picker only (inconsistent).
+
+## 17. Addendum (approved 2026-12-21): email invitations
+
+**Intent.** Engineers shouldn't have to sign up with exactly the right email unaided. The lead sends an invitation; the link pre-fills and verifies the email.
+
+- `members.invite({ id })` (lead): asks Clerk to email an invitation (`redirectUrl` = `<WEB_ORIGIN>/sign-up`, `ignoreExisting` so "Resend" works), stores `members.invited_at`. Refused for members who already signed up and for sample (`@example.invalid`) members. Clerk failure → a clear error, nothing stored.
+- Team page: Account column shows Not yet → **Invited <date>** (+ Resend) → Signed up; "Send invite" button per member. Add-member panel: "Email them an invitation" (ticked by default).
+- Sign-up through the link lands on our sign-up page with the email filled in; provisioning links them to the member exactly as before. Plain sign-up with the same email still works (fallback).
+- ASSUMPTIONS: Clerk development mode sends the email with a development notice.
