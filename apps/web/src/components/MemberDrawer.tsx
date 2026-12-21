@@ -15,7 +15,9 @@ type Errors = Partial<Record<keyof Form | 'form', string>>;
 const ALL_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
 /** Add (member = null) or edit a team member. */
-export function MemberDrawer({ open, member, onClose }: { open: boolean; member: Member | null; onClose: () => void }) {
+export function MemberDrawer({ open, member, onClose, onNotice }: {
+  open: boolean; member: Member | null; onClose: () => void; onNotice?: (n: { text: string; ok: boolean }) => void;
+}) {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const list = useQuery(trpc.members.list.queryOptions());
@@ -28,10 +30,12 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
   const blank: Form = { name: '', email: '', countryCode: 'IN', timezone: 'Asia/Kolkata', color: '' };
   const [form, setForm] = useState<Form>(blank);
   const [errors, setErrors] = useState<Errors>({});
+  const [sendInvite, setSendInvite] = useState(true);
 
   useEffect(() => {
     if (!open) return;
     setErrors({});
+    setSendInvite(true);
     setForm(member
       ? { name: member.name, email: member.email, countryCode: member.countryCode, timezone: member.timezone, color: member.color ?? '' }
       : { ...blank, color: pickColor([...takenBy.keys()]) }); // show the colour they'd get automatically
@@ -53,9 +57,24 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
     const field = errorCode(err) !== 'CONFLICT' ? 'form' : msg.includes('colour') ? 'color' : 'email';
     setErrors({ [field]: msg });
   };
-  const create = useMutation(trpc.members.create.mutationOptions({ onSuccess: done, onError }));
+  const invite = useMutation(trpc.members.invite.mutationOptions());
+  const create = useMutation(trpc.members.create.mutationOptions({
+    onSuccess: async (row) => {
+      if (sendInvite && !row.email.endsWith('@example.invalid')) {
+        // The member is saved either way; a failed email only shows a note on the Team page.
+        try {
+          await invite.mutateAsync({ id: row.id });
+          onNotice?.({ text: `${row.name} was added and invited (${row.email}).`, ok: true });
+        } catch {
+          onNotice?.({ text: `${row.name} was added, but the invitation could not be sent. Use “Send invite” in their row.`, ok: false });
+        }
+      }
+      done();
+    },
+    onError,
+  }));
   const update = useMutation(trpc.members.update.mutationOptions({ onSuccess: done, onError }));
-  const busy = create.isPending || update.isPending;
+  const busy = create.isPending || update.isPending || invite.isPending;
   const linked = !!member?.userId;
 
   const submit = (e: React.FormEvent) => {
@@ -121,6 +140,15 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
             {zones.map((z) => <option key={z} value={z} />)}
           </datalist>
         </Field>
+        {!member && (
+          <label className="mb-4 flex items-start gap-2 text-[13px]">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} />
+            <span>
+              Email them an invitation
+              <span className="block text-[12px] text-subtle">The link opens sign-up with their email filled in, so they’re linked to this member straight away.</span>
+            </span>
+          </label>
+        )}
         <Field label="Colour" error={errors.color} hint={form.color && takenBy.has(form.color) ? undefined : 'Used for their shifts in the rota. Each teammate has a different colour.'}>
           <div className="flex flex-wrap items-center gap-1.5">
             {PALETTE.map((c) => {

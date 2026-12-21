@@ -23,6 +23,12 @@ export default function TeamPage() {
   const [editing, setEditing] = useState<Member | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const setActive = useMutation(trpc.members.setActive.mutationOptions({ onSuccess: () => qc.invalidateQueries() }));
+  const [banner, setBanner] = useState<{ text: string; ok: boolean } | null>(null);
+  const [inviteMsg, setInviteMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
+  const invite = useMutation(trpc.members.invite.mutationOptions({
+    onSuccess: (row) => { setInviteMsg({ id: row.id, text: `Invitation sent to ${row.email}`, ok: true }); qc.invalidateQueries(); },
+    onError: (err, vars) => setInviteMsg({ id: vars.id, text: friendlyError(err), ok: false }),
+  }));
 
   // The lead's list has full rows (with email/userId); engineers never reach this page.
   const members = (list.data ?? []) as Member[];
@@ -36,6 +42,13 @@ export default function TeamPage() {
         description="Who shares on-call, where they are, and the holidays that apply to them."
         actions={<Button variant="primary" onClick={() => openEditor(null)}>Add member</Button>}
       />
+
+      {banner && (
+        <div className={`mb-4 flex items-center justify-between rounded-md border px-3 py-2 text-[13px] ${banner.ok ? 'border-accent/30 bg-accent-soft text-accent' : 'border-danger/30 bg-danger-soft text-danger'}`}>
+          <span>{banner.text}</span>
+          <button className="text-[12px] opacity-70 hover:opacity-100" onClick={() => setBanner(null)} aria-label="Dismiss">✕</button>
+        </div>
+      )}
 
       <Card className="mb-6 overflow-hidden">
         {list.isPending ? (
@@ -72,7 +85,27 @@ export default function TeamPage() {
                     <td className="px-4 py-2.5">{getCountry(m.countryCode)?.name ?? m.countryCode}</td>
                     <td className="px-4 py-2.5 text-muted">{m.timezone.replace(/_/g, ' ')}</td>
                     <td className="time px-4 py-2.5 text-right">{fmtTime(now, m.timezone)} <span className="text-subtle">{zoneAbbr(now, m.timezone)}</span></td>
-                    <td className="px-4 py-2.5">{m.userId ? <Badge tone="accent">Signed up</Badge> : <span className="text-[12px] text-subtle">Not yet</span>}</td>
+                    <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      {m.userId ? (
+                        <Badge tone="accent">Signed up</Badge>
+                      ) : m.email.endsWith('@example.invalid') ? (
+                        <span className="text-[12px] text-subtle">Sample</span>
+                      ) : (
+                        <span className="flex flex-col items-start gap-0.5">
+                          <span className="text-[12px] text-muted">
+                            {m.invitedAt ? `Invited ${new Date(m.invitedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'Not yet'}
+                          </span>
+                          <button className="text-[12px] font-medium text-accent hover:underline disabled:text-subtle"
+                            disabled={invite.isPending && invite.variables?.id === m.id}
+                            onClick={() => invite.mutate({ id: m.id })}>
+                            {invite.isPending && invite.variables?.id === m.id ? 'Sending…' : m.invitedAt ? 'Resend invite' : 'Send invite'}
+                          </button>
+                          {inviteMsg?.id === m.id && (
+                            <span className={`text-[11px] ${inviteMsg.ok ? 'text-accent' : 'text-danger'}`}>{inviteMsg.text}</span>
+                          )}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
                       <label className="inline-flex cursor-pointer items-center gap-2">
                         <input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={m.active}
@@ -92,7 +125,7 @@ export default function TeamPage() {
 
       <TeamSettings />
 
-      <MemberDrawer open={drawerOpen} member={editing} onClose={() => setDrawerOpen(false)} />
+      <MemberDrawer open={drawerOpen} member={editing} onClose={() => setDrawerOpen(false)} onNotice={setBanner} />
     </>
   );
 }
