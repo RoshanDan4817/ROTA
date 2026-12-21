@@ -54,3 +54,11 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'acce
   };
   return <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
 }
+
+/** A member's colour as a small dot. */
+export function ColorDot({ color, size = 10 }: { color?: string | null; size?: number }) {
+  return (
+    <span aria-hidden className="inline-block shrink-0 rounded-full"
+      style={{ width: size, height: size, background: color ?? 'var(--color-border-strong)' }} />
+  );
+}

@@ -1,7 +1,7 @@
 'use client';
 
-import { COUNTRIES, getCountry, memberInputSchema } from '@rota/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { COUNTRIES, getCountry, memberInputSchema, PALETTE, pickColor } from '@rota/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { type RouterOutputs, useTRPC } from '@/lib/trpc';
@@ -9,7 +9,7 @@ import { Drawer, Field, inputClass } from './Drawer';
 import { Button } from './ui';
 
 type Member = RouterOutputs['members']['create'];
-type Form = { name: string; email: string; countryCode: string; timezone: string };
+type Form = { name: string; email: string; countryCode: string; timezone: string; color: string };
 type Errors = Partial<Record<keyof Form | 'form', string>>;
 
 const ALL_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
@@ -18,14 +18,23 @@ const ALL_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedV
 export function MemberDrawer({ open, member, onClose }: { open: boolean; member: Member | null; onClose: () => void }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const blank: Form = { name: '', email: '', countryCode: 'IN', timezone: 'Asia/Kolkata' };
+  const list = useQuery(trpc.members.list.queryOptions());
+  // Colours other teammates already use → who has them.
+  const takenBy = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of list.data ?? []) if (m.color && m.id !== member?.id) map.set(m.color, m.name);
+    return map;
+  }, [list.data, member?.id]);
+  const blank: Form = { name: '', email: '', countryCode: 'IN', timezone: 'Asia/Kolkata', color: '' };
   const [form, setForm] = useState<Form>(blank);
   const [errors, setErrors] = useState<Errors>({});
 
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    setForm(member ? { name: member.name, email: member.email, countryCode: member.countryCode, timezone: member.timezone } : blank);
+    setForm(member
+      ? { name: member.name, email: member.email, countryCode: member.countryCode, timezone: member.timezone, color: member.color ?? '' }
+      : { ...blank, color: pickColor([...takenBy.keys()]) }); // show the colour they'd get automatically
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, member]);
 
@@ -41,7 +50,8 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
   };
   const onError = (err: unknown) => {
     const msg = friendlyError(err);
-    setErrors(errorCode(err) === 'CONFLICT' ? { email: msg } : { form: msg });
+    const field = errorCode(err) !== 'CONFLICT' ? 'form' : msg.includes('colour') ? 'color' : 'email';
+    setErrors({ [field]: msg });
   };
   const create = useMutation(trpc.members.create.mutationOptions({ onSuccess: done, onError }));
   const update = useMutation(trpc.members.update.mutationOptions({ onSuccess: done, onError }));
@@ -51,7 +61,7 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     // Same rules the API applies (shared zod schema), checked here for instant feedback.
-    const parsed = memberInputSchema.safeParse(form);
+    const parsed = memberInputSchema.safeParse({ ...form, color: form.color || undefined });
     if (!parsed.success) {
       const next: Errors = {};
       for (const issue of parsed.error.issues) next[issue.path[0] as keyof Form] ??= issue.message;
@@ -110,6 +120,37 @@ export function MemberDrawer({ open, member, onClose }: { open: boolean; member:
           <datalist id="tz-list">
             {zones.map((z) => <option key={z} value={z} />)}
           </datalist>
+        </Field>
+        <Field label="Colour" error={errors.color} hint={form.color && takenBy.has(form.color) ? undefined : 'Used for their shifts in the rota. Each teammate has a different colour.'}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {PALETTE.map((c) => {
+              const owner = takenBy.get(c);
+              const selected = form.color === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  disabled={!!owner}
+                  onClick={() => setForm((f) => ({ ...f, color: c }))}
+                  title={owner ? `Used by ${owner}` : c}
+                  aria-label={owner ? `${c}, used by ${owner}` : `Use ${c}`}
+                  aria-pressed={selected}
+                  className={`relative h-7 w-7 rounded-full border-2 transition ${selected ? 'border-text' : 'border-transparent'} ${owner ? 'cursor-not-allowed opacity-25' : 'hover:scale-110'}`}
+                  style={{ background: c }}
+                >
+                  {owner && <span className="absolute inset-0 flex items-center justify-center text-[11px] text-white">✕</span>}
+                </button>
+              );
+            })}
+            <label className="ml-1 inline-flex items-center gap-1.5 text-[12px] text-muted" title="Custom colour">
+              <input type="color" className="h-7 w-9 cursor-pointer rounded border border-border-strong bg-surface p-0.5"
+                value={form.color || '#2563eb'} onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} aria-label="Custom colour" />
+              <span className="time">{form.color || 'auto'}</span>
+            </label>
+          </div>
+          {form.color && takenBy.has(form.color) && (
+            <span className="mt-1 block text-[12px] text-danger">{takenBy.get(form.color)} already uses this colour.</span>
+          )}
         </Field>
       </form>
     </Drawer>

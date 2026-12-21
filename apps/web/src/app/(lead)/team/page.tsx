@@ -7,7 +7,7 @@ import { inputClass } from '@/components/Drawer';
 import { HolidayPanel } from '@/components/HolidayPanel';
 import { MemberDrawer } from '@/components/MemberDrawer';
 import { Empty, ErrorState, Loading } from '@/components/States';
-import { Badge, Button, Card, PageHeader } from '@/components/ui';
+import { Badge, Button, Card, ColorDot, PageHeader } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { fmtTime, zoneAbbr } from '@/lib/time';
 import { type RouterOutputs, useTRPC } from '@/lib/trpc';
@@ -67,7 +67,7 @@ export default function TeamPage() {
               <tbody className="divide-y divide-border">
                 {members.map((m) => (
                   <tr key={m.id} className={`cursor-pointer hover:bg-sunken/50 ${m.active ? '' : 'text-subtle'}`} onClick={() => openEditor(m)}>
-                    <td className="px-4 py-2.5 font-medium">{m.name}</td>
+                    <td className="px-4 py-2.5 font-medium"><span className="flex items-center gap-2"><ColorDot color={m.color} />{m.name}</span></td>
                     <td className="px-4 py-2.5 text-muted">{m.email.endsWith('@example.invalid') ? <span className="text-subtle">sample address</span> : m.email}</td>
                     <td className="px-4 py-2.5">{getCountry(m.countryCode)?.name ?? m.countryCode}</td>
                     <td className="px-4 py-2.5 text-muted">{m.timezone.replace(/_/g, ' ')}</td>

@@ -4,7 +4,7 @@ import { getCountry } from '@rota/shared';
 import { fmtDay, fmtRange } from '@/lib/time';
 import { Drawer } from './Drawer';
 import type { RotaData, RotaShift } from './RotaGrid';
-import { Badge } from './ui';
+import { Badge, ColorDot } from './ui';
 
 /** "Why did this shift go to this person?" — the API's explanation, plus the times on every relevant clock. */
 export function WhyPanel({ data, shift, viewerZone, onClose }: {
@@ -17,7 +17,7 @@ export function WhyPanel({ data, shift, viewerZone, onClose }: {
       {shift && (
         <div className="space-y-5">
           <section>
-            <p className="text-[16px] font-semibold">{member ? member.name : 'Uncovered'}</p>
+            <p className="flex items-center gap-2 text-[16px] font-semibold">{member && <ColorDot color={member.color} size={12} />}{member ? member.name : 'Uncovered'}</p>
             {member && (
               <p className="text-[12px] text-muted">
                 {getCountry(member.countryCode)?.name} · {member.timezone.replace(/_/g, ' ')}
