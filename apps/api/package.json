@@ -15,6 +15,10 @@
   "dependencies": {
     "@hono/trpc-server": "^0.4.2",
     "@rota/shared": "workspace:*",
-    "hono": "^5.0.4"
+    "hono": "^5.0.4",
+    "luxon": "^3.7.2"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.6"
   }
 }
