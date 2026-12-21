@@ -7,7 +7,7 @@ A lead generates a month of follow-the-sun shifts that respect local public holi
 |---|---|
 | **Web app** | https://rota-lyart.vercel.app |
 | **API** | https://rota-api-0912.onrender.com (`/health`) |
-| **Test accounts** | in the submission email (a demo lead and a linked demo engineer). Or sign up with any email: every new sign-up gets its own sandbox team of 8 sample members. |
+| **Test accounts** | in the submission email: a demo lead and two linked engineers who can swap with each other, with December 2026 and January 2027 published. Or sign up with any email: every new sign-up gets its own sandbox team of 8 sample members. |
 | **Decisions** | [ASSUMPTIONS.md](ASSUMPTIONS.md), including hosting limits and the "Not done" list |
 
 > The API is on Render's free tier and sleeps after 15 minutes. The first request then takes ~30–50 s; the web app shows "Waking the server…" and retries by itself.
