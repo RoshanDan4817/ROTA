@@ -16,9 +16,11 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@clerk/backend": "^3.41.0",
     "@hono/trpc-server": "^0.4.2",
     "@libsql/client": "^0.18.0",
     "@rota/shared": "workspace:*",
+    "@trpc/server": "^11.37.2",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.4",
     "luxon": "^3.7.2",

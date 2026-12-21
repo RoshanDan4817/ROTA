@@ -66,10 +66,18 @@ packages/shared  @rota/shared   country table, enums, validation schemas used by
 
 Root scripts run across all workspaces: `bun run test`, `bun run typecheck`, `bun run dev`.
 
-## Hono (preview — used from Task 12)
+## Hono
 
 **What it is.** A small web framework. **Closest thing you know.** Express.
-`app.get('/health', (c) => c.json({ ok: true }))` is Express's `app.get('/health', (req, res) => res.json({ ok: true }))`. `c` (the "context") holds the request and builds the response. `app.request('/health')` calls a route in-process, which is how the tests hit the API without starting a server.
+
+| Express | Hono (`apps/api/src/app.ts`) |
+|---|---|
+| `app.get('/health', (req, res) => res.json({ ok: true }))` | `app.get('/health', (c) => c.json({ ok: true }))` |
+| `app.use(cors())` | `app.use('*', cors({...}))` |
+| `app.use(helmet())` | `app.use('*', secureHeaders())` |
+| `app.listen(8787)` | `export default { port, fetch: app.fetch }` in `index.ts` (Bun serves it) |
+
+`c` (the context) holds the request (`c.req.header('Authorization')`) and builds the response. `app.request('/health')` calls a route in-process — that's how tests hit the API without a server.
 
 **Version note.** Hono 5.x is installed; `@hono/trpc-server` 0.4.x declares `hono >= 4`, so it's compatible.
 
@@ -150,3 +158,53 @@ await db.insert(members).values({ teamId, name: 'Asha', email: 'asha@x.com', cou
 **Common errors.** `UNIQUE constraint failed: members.email` — that email is already on a team. `no such table` — run `bun run db:migrate`. Changed `schema.ts` but nothing happened — run `db:generate` first, then `db:migrate`.
 
 **The tables (spec §9).** `teams`, `users` (one per signed-in person, role lead/engineer), `members` (people on a rota; `user_id` links once they sign up), `holidays` + `holiday_fetches` (cache), `rotas` (one per team per month, with stored metrics), `shifts` (one per slot), `swap_requests`.
+
+---
+
+## tRPC (the API layer)
+
+**What it is.** A way to call server functions from the browser **as if they were local functions**, with TypeScript checking both sides. No REST routes, no hand-written fetch calls, no OpenAPI.
+**Closest thing you know.** An Express controller + a typed client SDK generated for free.
+
+| REST / Express idea | tRPC in this repo |
+|---|---|
+| route file / controller | **router** (`src/trpc/routers/me.ts`) |
+| one endpoint (`GET /me`) | **procedure** (`me.get`) — `.query()` for reads, `.mutation()` for writes |
+| request body validation (Joi) | `.input(zodSchema)` |
+| auth middleware | `authedProcedure`, `leadProcedure`, `engineerProcedure` (`src/trpc/init.ts`) |
+| `req.user` | `ctx.user` (built in `src/trpc/context.ts`) |
+| client: `fetch('/me')` | web: `trpc.me.get` — autocompleted, return type known |
+
+```ts
+// server (apps/api/src/trpc/routers/me.ts)
+get: authedProcedure.query(async ({ ctx }) => ({ user: ctx.user, ... }))
+// web (Phase 3)
+const { data } = useQuery(trpc.me.get.queryOptions());   // data is fully typed
+```
+
+Over HTTP it's ordinary requests: `GET /trpc/me.get`. Without a token you get `401 {"error": {"message": "Sign in first." ...}}`.
+
+**The access rules** (checked before any procedure body runs):
+- `authedProcedure` — signed in, else 401 UNAUTHORIZED
+- `leadProcedure` — signed in **and** lead, else 403 FORBIDDEN
+- `engineerProcedure` — signed in **and** engineer, else 403
+
+**Shared types.** The web imports only `type AppRouter` from `@rota/api/router` — no server code goes to the browser; types disappear at build time.
+
+## Clerk (sign-in)
+
+**What it is.** Hosted sign-up/sign-in: forms, password hashing, email verification, sessions, brute-force protection. **Closest thing you know.** Auth0 / Cognito.
+
+**How it flows here.**
+```
+Browser: Clerk sign-in form → Clerk issues a short-lived signed token (JWT)
+Web → API: every call sends  Authorization: Bearer <token>
+API (src/auth/verify.ts): verifyToken() checks the signature with our secret key
+                          and that it was issued for our web origin
+API (src/trpc/context.ts): find or create our own user row → ctx.user
+```
+The API never sees passwords. The role (lead/engineer) comes from **our** database, never from the browser.
+
+**First sign-in** (`src/auth/provision.ts`): verified email on a team's member list → engineer of that team; otherwise → lead of a new team with the 8-person sample team. Unverified email → refused.
+
+**Common errors.** `[auth] CLERK_SECRET_KEY is not set` in the API log → copy keys into `apps/api/.env`. Every call 401 with a token → the web origin doesn't match `WEB_ORIGIN`, or the API and web use keys from different Clerk applications.
