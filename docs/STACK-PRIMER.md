@@ -253,3 +253,33 @@ Utility classes in JSX (`className="rounded-md border px-3"`). Our colours are t
 | `apps/web/.env.local` | web | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
 
 Both are git-ignored; `.env.example` next to each shows the keys. Anything starting `NEXT_PUBLIC_` is visible in the browser — never put a secret there.
+
+---
+
+## Deployment (Phase 4)
+
+Three free services, one job each:
+
+| Service | Hosts | Express-world equivalent | Its settings live in |
+|---|---|---|---|
+| **Turso** | the database (hosted SQLite, "libSQL") | a hosted MySQL/Postgres | Turso dashboard → database → URL + token |
+| **Render** | the API, as a Docker container | Heroku / a VM running `node server.js` | Render dashboard → service → Environment |
+| **Vercel** | the Next.js website | Netlify / static hosting with server functions | Vercel dashboard → project → Settings → Environment Variables |
+| **Clerk** | sign-in (already set up) | Passport + your own users table | Clerk dashboard |
+
+```
+browser ──► Vercel (website) ──tRPC + Clerk token──► Render (API) ──► Turso (database)
+                 ▲                                         │
+                 └──────────── Clerk (sign-in) ◄───────────┘ (token check)
+```
+
+**Docker in one paragraph.** A Dockerfile is a recipe for a tiny Linux machine with Bun, our code and its packages already installed. Render follows the recipe (`apps/api/Dockerfile`) on every push and runs the result. Try it locally:
+```bash
+docker build -f apps/api/Dockerfile -t rota-api .      # from the repo root
+docker run -p 8790:8787 -e DATABASE_URL=file:/tmp/x.db rota-api
+curl localhost:8790/health                               # {"ok":true}
+```
+
+**Environment variables in production.** Same names as the local `.env` files, typed into each dashboard instead. Nothing secret is in git. Migrations run automatically every time the API starts.
+
+**Free-tier behaviour.** Render's free API *sleeps after 15 minutes* without traffic; the next request wakes it in ~30–50 s. The website shows "Waking the server…" and retries by itself.

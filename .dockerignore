@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/.env
+**/.env.local
+**/*.db
+**/__tests__
+.git
+.superpowers
+docs
+*.pdf
+.~lock.*
