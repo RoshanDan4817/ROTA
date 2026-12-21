@@ -1,6 +1,6 @@
 # Assumptions and decisions
 
-Every gap in the brief I filled, with one line on why. Details: [design spec](docs/superpowers/specs/2026-12-21-arotaa-design.md) · [how points work](docs/POINTS.md) · [roadmap](docs/ROADMAP.md).
+Every gap in the brief I filled, with one line on why. Details: [how points work](docs/POINTS.md) · [roadmap](docs/ROADMAP.md).
 
 ## Shifts and rules
 - **Follow-the-sun: the UTC day is split into blocks (default 3 × 8 h).** Each block falls in someone's daytime, so nobody needs to cover nights.

@@ -224,7 +224,7 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - Swaps need only the counterpart's acceptance; lead sees history.
 - Sign-in is email + password with email-code verification; phone sign-up is disabled (Clerk development mode can't send SMS to India, and engineer linking relies on a verified email).
 - Lead is not on the rota.
-- Product name: "Rota", as in the brief ("ARotaA" was a PDF text-extraction artefact of the quoted name; briefly "The Rosta" during the build).
+- Product name: "Rota", as in the brief (briefly "The Rosta" during the build).
 - Mobile app dropped (developer unfamiliar with mobile); engineers use a responsive web view.
 - Clerk dev instance on free domain (badge, user caps); Render free sleeps.
 - Screen recording: first 15 minutes recorded (developer confirmed); link in the submission email.

@@ -1,14 +1,12 @@
 # Rota — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** A two-role web app (lead + engineer) that generates a fair, explainable follow-the-sun on-call rota for a month, respects local public holidays, and supports previewed, accepted swaps. API and web are deployed on free tiers.
 
 **Architecture:** Bun workspace monorepo. `apps/api` (Bun + Hono + tRPC) holds a **pure rota engine** (`src/rota/`, no I/O, unit-tested) wrapped by tRPC routers that do DB (SQLite/Turso via Drizzle), holiday fetching and auth (Clerk JWT). `apps/web` (Next.js App Router) imports only the `AppRouter` *type* and calls the API with a Bearer token. `packages/shared` holds zod schemas, enums and the country table.
 
 **Tech Stack:** Bun, Hono, tRPC v11 (`@hono/trpc-server`, `@trpc/tanstack-react-query`), Drizzle ORM + `@libsql/client` (SQLite file locally, Turso hosted), Luxon, zod, Clerk (`@clerk/nextjs`, `@clerk/backend`), Next.js 16, Tailwind 4 + shadcn/ui, `bun test`.
 
-**Spec:** `docs/superpowers/specs/2026-12-21-arotaa-design.md` (read it first; § numbers below refer to it).
+**Spec:** `docs/design/rota-design.md` (read it first; § numbers below refer to it).
 
 ## Global Constraints
 

@@ -1,6 +1,6 @@
 # Rota
 
-> **Disclaimer.** I'm not familiar with Bun, Hono and tRPC. I created this mainly with the help of the Hermes agent connected to Claude. My initial plan was a Next.js frontend, an Express.js backend and PostgreSQL, all in a single Docker Compose file, hosted either locally via ngrok or on services like the ones I've used for this project. Thank you.
+> **Disclaimer.** I'm not familiar with Bun, Hono and tRPC, so I built this mainly with the help of the Hermes agent connected to Claude. Before I saw the stack requirements, my plan was a Next.js frontend, an Express.js backend and PostgreSQL, all in a single Docker Compose file, hosted either locally through ngrok or on services like the ones used for this project. Thank you.
 
 A fair, explainable on-call rota for a support team spread across India, the Gulf, Europe and the US.
 A lead generates a month of follow-the-sun shifts that respect local public holidays, weekends and quiet hours; engineers see their shifts in their own time and swap them with a preview of what the swap does.
@@ -85,8 +85,6 @@ docs/
   STACK-PRIMER.md                 plain-English guide to every tool in the stack
   POINTS.md                       how fairness points work, with worked examples
   ROADMAP.md                      the detailed plan for everything under "Not done"
-  superpowers/specs/…-design.md   the design spec
-  superpowers/plans/…md           the task-by-task build plan
 ```
 
 - **Rota engine** (`apps/api/src/rota/`), pure functions, no I/O: `slots` (UTC blocks for the month) → `eligibility` (holidays, 12 h rest, quiet hours 00:00–05:00 local) → `generate` (greedy, lowest load wins, deterministic) → `peerGroups` (fairness classes, structural-imbalance findings) → `explain` (plain-English "why") → `swap` (preview and validation).
@@ -97,7 +95,7 @@ docs/
 
 Built with **agentic development**, using the **Hermes agent** connected to **Claude** as the coding assistant. The workflow:
 
-- **Spec first.** The brief was turned into a design spec and a task-by-task plan (`docs/superpowers/`) before any code. Every open question was decided by me and recorded in [ASSUMPTIONS.md](ASSUMPTIONS.md).
+- **Spec first.** The brief was turned into a design spec and a task-by-task plan before any code. Every open question was decided by me and recorded in [ASSUMPTIONS.md](ASSUMPTIONS.md).
 - **One task at a time, reviewed.** The agent built a single plan task, then stopped with a report: what changed, test output, decisions taken, and a hands-on check for me to run. The next task started only after I'd checked it.
 - **Tests before code.** Logic was written test-first (failing test, then the code to pass it). That's 200 tests across the packages.
 - **Changes on request.** Features added mid-build (member colours, email invitations) were proposed as a short design, approved, added to the spec, then built the same way.

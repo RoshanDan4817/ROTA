@@ -4,7 +4,7 @@ node_modules/
 *.db
 .next/
 *.pdf
-.superpowers/
+.notes/
 practice.test.ts
 .~lock.*
 
