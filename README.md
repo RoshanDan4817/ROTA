@@ -1,5 +1,7 @@
 # Rota
 
+> **Disclaimer.** I'm not familiar with Bun, Hono and tRPC. I created this mainly with the help of the Hermes agent connected to Claude. My initial plan was a Next.js frontend, an Express.js backend and PostgreSQL, all in a single Docker Compose file, hosted either locally via ngrok or on services like the ones I've used for this project. Thank you.
+
 A fair, explainable on-call rota for a support team spread across India, the Gulf, Europe and the US.
 A lead generates a month of follow-the-sun shifts that respect local public holidays, weekends and quiet hours; engineers see their shifts in their own time and swap them with a preview of what the swap does.
 
