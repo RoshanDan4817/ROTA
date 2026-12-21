@@ -1,4 +1,4 @@
-import { memberInputSchema } from '@rota/shared';
+import { memberInputSchema, pickColor } from '@rota/shared';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -15,6 +15,19 @@ async function ownMember(db: DbOrTx, teamId: string, id: string): Promise<Member
   return m;
 }
 
+/** CONFLICT if a teammate (other than `exceptId`) already has this colour. */
+async function assertColorFree(db: DbOrTx, teamId: string, color: string, exceptId?: string) {
+  const [taken] = await db.select({ id: members.id, name: members.name }).from(members)
+    .where(and(eq(members.teamId, teamId), eq(members.color, color)));
+  if (taken && taken.id !== exceptId) throw new TRPCError({ code: 'CONFLICT', message: `${taken.name} already uses this colour.` });
+}
+
+async function teamColors(db: DbOrTx, teamId: string): Promise<string[]> {
+  return (await db.select({ c: members.color }).from(members).where(eq(members.teamId, teamId)))
+    .map((r) => r.c)
+    .filter((c): c is string => !!c);
+}
+
 async function assertEmailFree(db: DbOrTx, email: string, exceptId?: string) {
   const [taken] = await db.select({ id: members.id }).from(members).where(eq(members.email, email));
   if (taken && taken.id !== exceptId) throw new TRPCError({ code: 'CONFLICT', message: EMAIL_TAKEN });
@@ -22,17 +35,21 @@ async function assertEmailFree(db: DbOrTx, email: string, exceptId?: string) {
 
 export const membersRouter = router({
   // Input: none · Who: any team member
-  // Output: lead → full rows; engineer → { id, name, countryCode, timezone, active } (no emails)
+  // Output: lead → full rows; engineer → { id, name, countryCode, timezone, active, color } (no emails)
   list: authedProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db.select().from(members).where(eq(members.teamId, ctx.user.teamId)).orderBy(asc(members.name));
     if (ctx.user.role === 'lead') return rows;
-    return rows.map(({ id, name, countryCode, timezone, active }) => ({ id, name, countryCode, timezone, active }));
+    return rows.map(({ id, name, countryCode, timezone, active, color }) => ({ id, name, countryCode, timezone, active, color }));
   }),
 
-  // Input: { name, email, countryCode, timezone } · Who: lead · Output: the new row
+  // Input: { name, email, countryCode, timezone, color? } · Who: lead · Output: the new row
+  // No colour given → the first unused palette colour in the team.
   create: leadProcedure.input(memberInputSchema).mutation(async ({ ctx, input }) => {
     await assertEmailFree(ctx.db, input.email);
-    const [row] = await ctx.db.insert(members).values({ ...input, teamId: ctx.user.teamId }).returning();
+    const teamId = ctx.user.teamId;
+    if (input.color) await assertColorFree(ctx.db, teamId, input.color);
+    const color = input.color ?? pickColor(await teamColors(ctx.db, teamId));
+    const [row] = await ctx.db.insert(members).values({ ...input, color, teamId }).returning();
     return row!;
   }),
 
@@ -42,6 +59,7 @@ export const membersRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { id, ...changes } = input;
       const current = await ownMember(ctx.db, ctx.user.teamId, id);
+      if (changes.color && changes.color !== current.color) await assertColorFree(ctx.db, ctx.user.teamId, changes.color, id);
       if (changes.email && changes.email !== current.email) {
         if (current.userId) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'This person has signed up; their email is their login and cannot be changed here.' });

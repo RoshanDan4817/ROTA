@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isHexColor } from './colors';
 import { COUNTRIES } from './countries';
 
 // Validation shared by the API (tRPC inputs) and the web (forms).
@@ -22,6 +23,7 @@ export const memberInputSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email')),
   countryCode: z.string().refine((c) => COUNTRY_CODES.has(c), 'Unsupported country'),
   timezone: z.string().refine((t) => TIMEZONES.has(t), 'Unknown timezone'),
+  color: z.string().trim().toLowerCase().refine(isHexColor, 'Use a colour like #2563eb').optional(),
 });
 export type MemberInput = z.infer<typeof memberInputSchema>;
 

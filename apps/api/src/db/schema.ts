@@ -27,7 +27,9 @@ export const users = sqliteTable('users', {
   createdAt: createdAt(),
 });
 
-export const members = sqliteTable('members', {
+export const members = sqliteTable(
+  'members',
+  {
   id: id(),
   teamId: text('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -36,9 +38,12 @@ export const members = sqliteTable('members', {
   timezone: text('timezone').notNull(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   userId: text('user_id').references(() => users.id, { onDelete: 'set null' }), // set when they sign up
+  color: text('color'), // '#rrggbb', unique per team; always set by the API (nullable only for back-fill)
   createdAt: createdAt(),
   updatedAt: text('updated_at').notNull().$defaultFn(now).$onUpdateFn(now),
-});
+  },
+  (t) => [uniqueIndex('members_team_color').on(t.teamId, t.color)],
+);
 
 export const holidays = sqliteTable(
   'holidays',

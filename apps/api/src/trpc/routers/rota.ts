@@ -102,7 +102,7 @@ export const rotaRouter = router({
         id: s.id, startUtc: s.startUtc, endUtc: s.endUtc, dayIndex: s.dayIndex, blockIndex: s.blockIndex, seat: s.seat,
         memberId: s.memberId, points: s.points, flags: s.flags, explanation: explainShift(toAssignment(s), byId),
       })),
-      members: memberRows.map(toMemberInput),
+      members: memberRows.map((m) => ({ ...toMemberInput(m), color: m.color ?? '#737373' })),
       metrics: rota.metrics?.metrics ?? [],
       findings: rota.metrics?.findings ?? [],
       peerGroups: rota.metrics?.peerGroups ?? {},

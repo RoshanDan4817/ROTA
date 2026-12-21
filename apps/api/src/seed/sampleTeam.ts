@@ -1,3 +1,4 @@
+import { PALETTE } from '@rota/shared';
 import type { DbOrTx } from '../db/client';
 import { members } from '../db/schema';
 
@@ -22,8 +23,9 @@ export function sampleEmail(first: string, teamId: string): string {
 
 export async function seedSampleTeam(db: DbOrTx, teamId: string): Promise<void> {
   await db.insert(members).values(
-    SAMPLE_MEMBERS.map((m) => ({
+    SAMPLE_MEMBERS.map((m, i) => ({
       teamId,
+      color: PALETTE[i],
       name: m.name,
       email: sampleEmail(m.first, teamId),
       countryCode: m.countryCode,
