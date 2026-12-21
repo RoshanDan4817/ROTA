@@ -96,18 +96,18 @@ For each eligible member, cost of taking a slot = their running **load points** 
 - `+0.25` per hour falling in member-local 20:00–08:00 (outside quiet hours)
 - `+1.0` if quiet hours were relaxed
 
-**Carry-over**: `0.5 × (member's points last month − mean points last month of the members who share at least one peer group with them)` (see §6.4a), from the previous month's rota if one exists (new members start at 0). Fixes "same people get weekends every month" without re-penalising structurally forced load.
+**Carry-over**: `0.5 × (member's points last month − their fairness-class mean last month)` (see §6.4a), from the previous month's rota if one exists (new members start at 0). Fixes "same people get weekends every month" without re-penalising structurally forced load.
 
 **Choice**: lowest (running points + carry-over + this slot's points). Ties broken by a member order rotated by month index (so ties don't always favour the same person). Fully deterministic: same inputs → same rota.
 
 Slots are processed in chronological order; rare/hard slots first within a day? → **Builder's call** (see §12).
 
 ### 6.4a Fairness definition — peer-group fairness (chosen by developer, option A)
-- **Peer group** of a block = members who are eligible for it under hard rules + quiet hours on a typical (non-holiday) day of the month. Computed per month (DST changes groups: e.g. UK drops out of 16–24 UTC in summer).
-- Balance target: minimise load spread **within each peer group**, not across the whole team. The greedy cost already does this; the success metric and tests measure spread per peer group.
-- **Structural imbalance**: when a group's members average > 1.25× the team-mean points because few people can cover a block, the engine emits a `STRUCTURAL_IMBALANCE` finding: block, who can cover it, their share of the month, and fix suggestions ("add a member in US/UK timezones" / "relax quiet hours for this block"). Shown on the dashboard and Load screen — never hidden.
-- **Carry-over excludes forced load**: carry-over uses a member's points relative to their **peer-group mean**, not team mean, so people structurally forced to carry more are not penalised again next month.
-- Spread test threshold (seed team, typical month): within-peer-group points spread ≤ 1 shift's base points (1.0) + weekend weight. Builder may tune; document the result.
+- **Peer group** of a block = active members for whom that block avoids quiet hours on a typical day (the 15th, so the month's DST state applies). Used for the structural-imbalance warning and the Load page grouping.
+- **Fairness class** *(build-time ruling, Task 7)* = members who can cover **exactly the same set of blocks** (e.g. India = {00–08, 08–16}; Gulf + Germany = {08–16}). Spread and carry-over are measured within a class. Reason: measuring within a block group put India (forced onto 00–08) next to the Gulf in the 08–16 group, so India looked unfair and would be penalised next month for load only they could carry — the opposite of option A.
+- **Structural imbalance** *(threshold tuned in Task 7)*: a block's peer group averages > 1.25 × the average of the **rest of the active team** (spec draft said team mean, which never fired on the 8-person sample team even with India at 1.6× the Gulf). Emits `STRUCTURAL_IMBALANCE` with block, members, share of the month and suggestions ("Add a member whose daytime covers HH:00–HH:00 UTC." / "Relax quiet hours for this block."). Shown on the dashboard and Load screen.
+- **Carry-over**: `0.5 × (points − class mean)`; members alone in their class get 0.
+- **Spread check** (test): within each class, points differ by at most the heaviest single shift that class took (a shift can't be split).
 
 ### 6.5 Explanation ("why")
 Every shift stores a `reason` JSON:

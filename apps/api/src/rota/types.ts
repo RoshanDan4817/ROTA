@@ -86,7 +86,7 @@ export interface MemberMetrics {
   relaxedCount: number;
   points: number;
   carryOver: number;
-  peerMean: number; // mean points of the people who share a block with this member
+  peerMean: number; // mean points of this member's fairness class (people who can cover the same blocks)
 }
 
 export type Finding = {
@@ -102,7 +102,8 @@ export interface EngineResult {
   algorithmVersion: 'greedy-v1';
   assignments: Assignment[];
   metrics: MemberMetrics[];
-  peerGroups: Record<number, string[]>; // blockIndex → member ids
+  peerGroups: Record<number, string[]>; // blockIndex → members who can cover it in daytime
+  fairnessClasses: Record<string, string[]>; // e.g. '0+1' → members who can cover exactly blocks 0 and 1
   findings: Finding[];
-  spread: { team: number; byBlock: Record<number, number> };
+  spread: { team: number; byClass: Record<string, number> }; // max − min points
 }
