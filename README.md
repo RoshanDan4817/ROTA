@@ -89,6 +89,17 @@ docs/
 - **API**: every procedure checks the Clerk token, looks the user's role up in our database, and only touches their own team's rows. The web app imports the API's router *type*, so a renamed field breaks the web build rather than production.
 - **Holidays**: Nager.Date → Google public-holiday calendars → manual entry, cached in the database for 30 days.
 
+## How it was developed
+
+Built with **agentic development**, using the **Hermes agent** connected to **Claude** as the coding assistant. The workflow:
+
+- **Spec first.** The brief was turned into a design spec and a task-by-task plan (`docs/superpowers/`) before any code. Every open question was decided by me and recorded in [ASSUMPTIONS.md](ASSUMPTIONS.md).
+- **One task at a time, reviewed.** The agent built a single plan task, then stopped with a report: what changed, test output, decisions taken, and a hands-on check for me to run. The next task started only after I'd checked it.
+- **Tests before code.** Logic was written test-first (failing test, then the code to pass it). That's 200 tests across the packages.
+- **Changes on request.** Features added mid-build (member colours, email invitations) were proposed as a short design, approved, added to the spec, then built the same way.
+- **Learning as I went.** The stack (Bun, Hono, tRPC, Drizzle, Turso) was new to me. [docs/STACK-PRIMER.md](docs/STACK-PRIMER.md) is the plain-English guide written alongside the build.
+- **Commits** follow the tasks, so the history shows the order things were built in.
+
 ## Deployment
 
 | Part | Host | Settings |
