@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from '../app';
 import { freshDb } from '../db/testing';
+import { env } from '../env';
 
 describe('HTTP app', () => {
   test('GET /health returns ok', async () => {
@@ -18,8 +19,9 @@ describe('HTTP app', () => {
 
   test('CORS allows the web origin only', async () => {
     const app = createApp(await freshDb());
-    const ok = await app.request('/health', { headers: { Origin: 'http://localhost:3100' } });
-    expect(ok.headers.get('access-control-allow-origin')).toBe('http://localhost:3100');
+    // Uses the configured origin (apps/api/.env), so the test passes whatever port you run the web on.
+    const ok = await app.request('/health', { headers: { Origin: env.WEB_ORIGIN } });
+    expect(ok.headers.get('access-control-allow-origin')).toBe(env.WEB_ORIGIN);
     const evil = await app.request('/health', { headers: { Origin: 'https://evil.example' } });
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();
   });

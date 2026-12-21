@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { and, eq, like } from 'drizzle-orm';
 import { members } from '../../db/schema';
+import { env } from '../../env';
 import { freshDb, makeCaller, setupTeams } from './helpers';
 
 /** A fake Clerk: records invitations instead of sending email. */
@@ -27,7 +28,7 @@ describe('members.invite', () => {
     const { db, lead, priya } = await setup();
     const { sent, invite } = fakeInviter();
     const row = await makeCaller(db, lead, { invite }).members.invite({ id: priya.id });
-    expect(sent).toEqual([{ email: 'priya@corp.com', redirectUrl: 'http://localhost:3100/sign-up' }]);
+    expect(sent).toEqual([{ email: 'priya@corp.com', redirectUrl: `${env.WEB_ORIGIN}/sign-up` }]);
     expect(row.invitedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
   });
 
