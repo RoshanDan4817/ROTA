@@ -7,6 +7,7 @@ import { fairnessClasses, peerGroups } from './peerGroups';
 export * from './types';
 export { carryOverFrom } from './carryOver';
 export { explainShift } from './explain';
+export { previewSwap, type SwapAsk, type SwapPreview, type SwapState } from './swap';
 export { computeMetrics } from './metrics';
 export { fairnessClasses, peerGroups } from './peerGroups';
 

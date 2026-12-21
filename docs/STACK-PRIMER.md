@@ -86,6 +86,14 @@ Pure functions — no database, network or clock. The API gathers inputs, calls 
 | `time.ts` | What does this UTC slot look like on someone's clock? |
 | `eligibility.ts` | Who may take this slot? hard rules (inactive, holiday, 12 h rest) + quiet hours |
 | `points.ts` | How heavy is this slot for this person? (`slotPoints`) |
-| `generate.ts` *(Task 6)* | Who gets each slot? |
+| `generate.ts` | Who gets each slot? (greedy: lowest points wins; relax quiet hours or leave a gap only as a last resort) |
+| `peerGroups.ts` | Who could cover each block in daytime; who can cover exactly the same blocks (fairness classes) |
+| `metrics.ts` | Per-person totals; structural-imbalance warnings |
+| `carryOver.ts` | What each person carries into next month |
+| `explain.ts` | The plain-English "why" lines for a shift |
+| `swap.ts` | What a swap would do, before anyone accepts it |
+| `index.ts` | Front door: `generateRota(input)` + re-exports |
+
+**See it run:** `cd apps/api && bun scripts/print-rota.ts 2026-12` prints the month grid, per-person load and warnings; add `why 25 2` to explain day 25, block 2.
 
 **Luxon** (date library): `DateTime.fromISO(iso, { zone: 'utc' }).setZone('Asia/Kolkata')` converts a UTC time to Indian local time, applying daylight-saving rules for that date. `.toFormat('HH:mm')` formats it; `.weekday` gives Mon=1 … Sun=7.
