@@ -93,7 +93,7 @@ docs/
 
 | Part | Host | Settings |
 |---|---|---|
-| Database | Turso (hosted libSQL) | database URL + token |
+| Database | Turso (hosted libSQL) | database URL **as `https://…turso.io`** (not `libsql://`) + token. Put it in the same region as the API. |
 | API | Render, free web service, Docker | Dockerfile `./apps/api/Dockerfile`, build context `.` (repo root; **no** root directory), health check `/health`. Env: `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `WEB_ORIGIN`. `render.yaml` is a blueprint of the same. |
 | Web | Vercel | Root directory `apps/web`, install command `cd ../.. && bun install --frozen-lockfile`. Env: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up` |
 
@@ -108,4 +108,5 @@ docs/
 | *Publishable key not valid* | `apps/web/.env.local` still has the `pk_test_xxx` placeholder. |
 | Every call returns 401 | API and web use keys from different Clerk applications, or `CLERK_SECRET_KEY` is missing in `apps/api/.env`. The API logs the reason as `[auth] …`. |
 | Sign-up asks for a phone number | Turn phone numbers off in the Clerk dashboard (see Prerequisites). |
+| Hosted API: every call fails after it has been up a while, log shows `[auth] Failed query: …` | `DATABASE_URL` uses `libsql://` (one long-lived WebSocket that can go stale). Use `https://` instead. |
 | Port 3100 or 8787 already in use | Change `--port` in `apps/web/package.json` / `PORT` in `apps/api/.env` (and `WEB_ORIGIN` to match). |

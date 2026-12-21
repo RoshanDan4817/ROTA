@@ -70,6 +70,8 @@ The full design is in [docs/superpowers/specs/2026-12-21-arotaa-design.md](docs/
 | Database | Turso (free plan) | storage and read limits far above what this app uses |
 | Sign-in | Clerk **development** instance | Shows a "Development mode" badge, emails carry a development notice, and there's a cap on users. A production instance needs an owned domain, and the brief says no custom domain. |
 
+- **The API talks to Turso over plain HTTPS (`https://` URL), not a WebSocket (`libsql://`).** The WebSocket connection went stale on Render after a while and every query failed until a restart; per-request HTTPS has nothing to go stale.
+- **API and database are both in Singapore,** because every page makes several database calls and an ocean between them made each one slow.
 - **Holiday APIs are called from the server only,** and cached.
 - **Product name: "Rota",** as in the brief (briefly "The Rosta" during the build).
 

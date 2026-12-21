@@ -10,7 +10,7 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: DATABASE_URL # libsql://rota-<you>.turso.io
+      - key: DATABASE_URL # https://rota-<you>.turso.io (https, not libsql://)
         sync: false
       - key: DATABASE_AUTH_TOKEN # Turso database token
         sync: false
