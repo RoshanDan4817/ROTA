@@ -227,7 +227,7 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - Product name: "Rota", as in the brief ("ARotaA" was a PDF text-extraction artefact of the quoted name; briefly "The Rosta" during the build).
 - Mobile app dropped (developer unfamiliar with mobile); engineers use a responsive web view.
 - Clerk dev instance on free domain (badge, user caps); Render free sleeps.
-- Screen recording started late (after initial AI prompts) — note honestly.
+- Screen recording: first 15 minutes recorded (developer confirmed); link in the submission email.
 
 ## 16. Addendum (approved 2026-12-21): member colours
 

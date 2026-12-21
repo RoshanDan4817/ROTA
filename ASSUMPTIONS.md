@@ -81,7 +81,7 @@ The full design is in [docs/superpowers/specs/2026-12-21-arotaa-design.md](docs/
 
 ## Screen recording
 
-The recording link is in the submission email.
+The first 15 minutes of work were recorded, continuously and full screen, as the brief asks. The link is in the submission email.
 
 ## Not done
 
