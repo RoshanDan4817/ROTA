@@ -96,11 +96,18 @@ For each eligible member, cost of taking a slot = their running **load points** 
 - `+0.25` per hour falling in member-local 20:00–08:00 (outside quiet hours)
 - `+1.0` if quiet hours were relaxed
 
-**Carry-over**: `0.5 × (member's points last month − team mean last month)`, from the previous month's rota if one exists (new members start at 0). Fixes "same people get weekends every month".
+**Carry-over**: `0.5 × (member's points last month − mean points last month of the members who share at least one peer group with them)` (see §6.4a), from the previous month's rota if one exists (new members start at 0). Fixes "same people get weekends every month" without re-penalising structurally forced load.
 
 **Choice**: lowest (running points + carry-over + this slot's points). Ties broken by a member order rotated by month index (so ties don't always favour the same person). Fully deterministic: same inputs → same rota.
 
 Slots are processed in chronological order; rare/hard slots first within a day? → **Builder's call** (see §12).
+
+### 6.4a Fairness definition — peer-group fairness (chosen by developer, option A)
+- **Peer group** of a block = members who are eligible for it under hard rules + quiet hours on a typical (non-holiday) day of the month. Computed per month (DST changes groups: e.g. UK drops out of 16–24 UTC in summer).
+- Balance target: minimise load spread **within each peer group**, not across the whole team. The greedy cost already does this; the success metric and tests measure spread per peer group.
+- **Structural imbalance**: when a group's members average > 1.25× the team-mean points because few people can cover a block, the engine emits a `STRUCTURAL_IMBALANCE` finding: block, who can cover it, their share of the month, and fix suggestions ("add a member in US/UK timezones" / "relax quiet hours for this block"). Shown on the dashboard and Load screen — never hidden.
+- **Carry-over excludes forced load**: carry-over uses a member's points relative to their **peer-group mean**, not team mean, so people structurally forced to carry more are not penalised again next month.
+- Spread test threshold (seed team, typical month): within-peer-group points spread ≤ 1 shift's base points (1.0) + weekend weight. Builder may tune; document the result.
 
 ### 6.5 Explanation ("why")
 Every shift stores a `reason` JSON:
@@ -124,6 +131,7 @@ Shifts, hours, weekend shifts, night hours, quiet-hours-relaxed count, total poi
 - One rota per team per month. States: `draft` (lead only) → `published` (engineers see it, swaps allowed).
 - Regenerating a published rota: lead must confirm; pending swaps are cancelled and accepted swaps are lost (warned explicitly, count shown).
 - Changing members after publishing doesn't auto-change the rota; dashboard shows "team changed since generation — regenerate?".
+- *(Assistant's call)* Regeneration **never rewrites shifts that have started**. The engine takes them as locked input (their points count toward running load); only future slots are reassigned. Reason text on locked shifts: "already started at regeneration — kept".
 
 ## 7. Holidays
 - Order per (country, year): **Nager.Date** → **Google public holiday iCal** (`<id>#holiday@group.v.calendar.google.com`, e.g. `en.indian`, `en.ae`, `en.saudiarabian`, …; parse `DTSTART;VALUE=DATE` + `SUMMARY`) → none.
@@ -140,6 +148,8 @@ Shifts, hours, weekend shifts, night hours, quiet-hours-relaxed count, total poi
 - Hono `secureHeaders`, CORS locked to the web origin, zod validation on all inputs, no secrets in repo, Clerk handles password hashing, brute-force and breached-password checks.
 - Clerk on `*.vercel.app` runs as a **development instance** (production requires an owned domain): shows a dev badge and has dev user limits. Documented.
 - Test accounts: one seeded lead and one seeded engineer (email/password in submission, not repo), plus free sign-up.
+- *(Assistant's call)* **One team per user; member emails are globally unique** across teams (adding an email already on another team → clear error to the lead). Sample-team members use per-team fake addresses on the reserved domain `example.invalid` (e.g. `asha.k+t42@example.invalid`), which can never sign up, so no email matches two teams.
+- *(Assistant's call)* **Trying the engineer side**: (a) the seeded demo team has a real linked engineer account (credentials in the submission); (b) in their own sandbox, a reviewer edits a sample member's email to a second address they own (e.g. `+eng` alias) and signs up with it. README spells out both. This is the "how engineers get an account" answer.
 
 ## 9. Data model (SQLite / Drizzle)
 - `users(id, clerk_user_id unique, email, role[lead|engineer], team_id, created_at)`
@@ -189,11 +199,21 @@ Visual direction: neutral greys, one restrained accent (deep teal), dense tables
 4. Deploy (Turso, Render, Vercel, Clerk), seed hosted data
 5. README, ASSUMPTIONS.md (incl. hosting limits, mobile drop, "Not done"), screen-recording note
 
-## 14. Running ASSUMPTIONS list (to be expanded into ASSUMPTIONS.md)
+## 14. Developer familiarity (how the build is run)
+The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (also Hono, Drizzle, Clerk). Bun + Hono + tRPC are fixed by the brief; SQLite/Turso are the assistant's pick and stay (it is plain SQL in a single file — the lowest-learning-cost DB here, and reviewers run it with zero install). The build accommodates this:
+- Each plan phase opens with a short "what this tool is / closest thing you know / what to look at" note and ends with a hands-on check the developer runs himself (commands + expected output), so he can explain every part in a review.
+- `docs/STACK-PRIMER.md` (written in phase 1, grown per phase): one page per tool — what it is, how it is used in this repo, the 3–5 commands that matter, common errors.
+- Code favours explicit, boring patterns over clever ones: one router file per domain, comments at each tRPC procedure on input/auth/output, no generated magic beyond Drizzle migrations.
+- Local DB is a file (`apps/api/local.db`) inspectable with `sqlite3` or Drizzle Studio; README shows how.
+
+## 15. Running ASSUMPTIONS list (to be expanded into ASSUMPTIONS.md)
+- Fairness is measured within peer groups (people who can cover the same blocks); structural imbalance is flagged with fixes, not hidden, and not carried over as a penalty.
+- Regeneration keeps already-started shifts.
+- One team per user; member emails globally unique; sample members use `example.invalid` addresses.
 - Follow-the-sun 3×8 h UTC blocks by default; lead may change block length/headcount.
 - Quiet hours 00:00–05:00 local are avoided; relaxed only when no one else is eligible, and flagged.
 - Holidays and 12 h rest are never relaxed; unfillable slots are shown as gaps.
-- Fairness = weighted points (weekend, night hours) with 50 % carry-over from last month; rotated tie-break.
+- Fairness = weighted points (weekend, night hours) with 50 % carry-over vs peer-group mean; rotated tie-break.
 - Month boundaries are UTC.
 - Local weekend by country (Fri–Sat SA/QA/KW/OM/BH; Sat–Sun elsewhere incl. AE).
 - Nager.Date lacks IN/AE/SA/QA/KW/OM → Google holiday iCal fallback → manual entry; observances may appear.
