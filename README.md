@@ -81,6 +81,8 @@ packages/
   shared/     zod schemas, country data (weekends, time zones, holiday sources), colours — used by both apps.
 docs/
   STACK-PRIMER.md                 plain-English guide to every tool in the stack
+  POINTS.md                       how fairness points work, with worked examples
+  ROADMAP.md                      the detailed plan for everything under "Not done"
   superpowers/specs/…-design.md   the design spec
   superpowers/plans/…md           the task-by-task build plan
 ```
