@@ -4,6 +4,29 @@ A short guide to each tool in this repo, written for someone who knows Node/npm,
 
 ---
 
+## TypeScript for JavaScript developers
+
+TypeScript = JavaScript + labels describing what values look like. Bun strips the labels before running, so the code that runs is plain JS. The labels let the editor and `bun run typecheck` catch typos and wrong arguments before anything runs.
+
+| You see | Meaning | Plain JS |
+|---|---|---|
+| `function f(member: MemberInput): Exclusion \| null` | parameter must look like a member; returns an exclusion **or** null | `function f(member)` |
+| `interface Slot { startUtc: string; seat: number }` | describes an object's shape (like a JSDoc `@typedef`); gone at runtime | — |
+| `interface A extends B { … }` | everything B has, plus more | — |
+| `name?: string` | optional property | — |
+| `'lead' \| 'engineer'` | only these exact values allowed | a string |
+| `Slot[]` | array of slots | an array |
+| `Map<string, Slot[]>` | Map with string keys and slot-array values | `new Map()` |
+| `import type { Slot } from './types'` | import only the description | line disappears |
+| `x!` | "trust me, not undefined" | `x` |
+| `a ?? b` | `a`, or `b` if `a` is null/undefined | ≈ `a \|\| b` |
+| `a?.b` | `a.b`, or undefined if `a` is missing (no crash) | same in modern JS |
+| `const [a, b] = f()` | array destructuring | same in JS |
+
+Reading tip: cover the labels with your thumb and read it as JS. Each engine file starts with a comment saying what it decides.
+
+---
+
 ## Bun
 
 **What it is.** A JavaScript/TypeScript runtime, package manager and test runner in one binary.
@@ -49,3 +72,20 @@ Root scripts run across all workspaces: `bun run test`, `bun run typecheck`, `bu
 `app.get('/health', (c) => c.json({ ok: true }))` is Express's `app.get('/health', (req, res) => res.json({ ok: true }))`. `c` (the "context") holds the request and builds the response. `app.request('/health')` calls a route in-process, which is how the tests hit the API without starting a server.
 
 **Version note.** Hono 5.x is installed; `@hono/trpc-server` 0.4.x declares `hono >= 4`, so it's compatible.
+
+---
+
+## How the rota engine works (`apps/api/src/rota/`)
+
+Pure functions — no database, network or clock. The API gathers inputs, calls the engine, stores the result. Tests call the engine directly.
+
+| File | Question it answers |
+|---|---|
+| `types.ts` | What shapes of data exist (Slot, MemberInput, Assignment, Reason…) |
+| `slots.ts` | Which slots does this month have? (`buildSlots`) |
+| `time.ts` | What does this UTC slot look like on someone's clock? |
+| `eligibility.ts` | Who may take this slot? hard rules (inactive, holiday, 12 h rest) + quiet hours |
+| `points.ts` | How heavy is this slot for this person? (`slotPoints`) |
+| `generate.ts` *(Task 6)* | Who gets each slot? |
+
+**Luxon** (date library): `DateTime.fromISO(iso, { zone: 'utc' }).setZone('Asia/Kolkata')` converts a UTC time to Indian local time, applying daylight-saving rules for that date. `.toFormat('HH:mm')` formats it; `.weekday` gives Mon=1 … Sun=7.
