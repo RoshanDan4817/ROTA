@@ -64,11 +64,12 @@ export async function ensureHolidays(
         failed = true;
         found = null;
       }
-      if (found) {
+      if (found?.length) {
         source = name;
         failed = false;
         break;
       }
+      found = null; // an empty answer is "no data", try the next source
     }
 
     const fetchedAt = now.toISOString();

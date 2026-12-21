@@ -2,11 +2,12 @@ import { eq } from 'drizzle-orm';
 import { fetchClerkEmail, verifyBearer } from '../auth/verify';
 import { provisionUser } from '../auth/provision';
 import type { Db } from '../db/client';
+import type { Fetcher } from '../holidays/fetcher';
 import { users, type UserRow } from '../db/schema';
 
 // The "context" every tRPC procedure receives: the database, the signed-in
-// user (or null), and a clock (tests freeze it).
-export type Ctx = { db: Db; user: UserRow | null; now: () => Date };
+// user (or null), a clock (tests freeze it) and, in tests, a fake internet.
+export type Ctx = { db: Db; user: UserRow | null; now: () => Date; fetcher?: Fetcher };
 
 /** How we check tokens and look up emails — swapped for fakes in tests. */
 export interface AuthDeps {

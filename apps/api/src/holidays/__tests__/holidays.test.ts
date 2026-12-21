@@ -91,6 +91,16 @@ describe('ensureHolidays', () => {
     expect(status.find((s) => s.countryCode === 'AE')!.failed).toBe(true);
   });
 
+  test('an empty answer counts as no data, not "0 holidays"', async () => {
+    const db = await freshDb();
+    const { f } = fakeFetch({
+      'PublicHolidays/2026/IN': () => new Response(null, { status: 204 }),
+      'en.indian': () => new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', { status: 200 }),
+    });
+    const [s] = await ensureHolidays(db, ['IN'], 2026, { fetcher: f, now });
+    expect(s).toMatchObject({ source: 'none', count: 0 });
+  });
+
   test('cached for 30 days: a second call makes no requests', async () => {
     const db = await freshDb();
     const { f, calls } = fakeFetch({ 'PublicHolidays/2026/GB': json(NAGER_GB) });
