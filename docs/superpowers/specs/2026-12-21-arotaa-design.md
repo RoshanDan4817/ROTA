@@ -222,6 +222,7 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - Nager.Date lacks IN/AE/SA/QA/KW/OM → Google holiday iCal fallback → manual entry; observances may appear.
 - Engineers get accounts by signing up with the email the lead registered; other sign-ups become leads with a sample team.
 - Swaps need only the counterpart's acceptance; lead sees history.
+- Sign-in is email + password with email-code verification; phone sign-up is disabled (Clerk development mode can't send SMS to India, and engineer linking relies on a verified email).
 - Lead is not on the rota.
 - Mobile app dropped (developer unfamiliar with mobile); engineers use a responsive web view.
 - Clerk dev instance on free domain (badge, user caps); Render free sleeps.
