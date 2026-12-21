@@ -1,10 +1,10 @@
-# ARotaA — On-call Rota Planner: Design
+# The Rosta (on-call rota planner) — Design
 
 Status: draft for approval · Date: 2026-12-21 · Source brief: `On-call Rota Planner - Take-home Assignment.pdf`
 
 ## 1. Intent
 
-A support lead currently fills a monthly on-call spreadsheet by hand for a team spread across India, the Gulf, Europe and the US. The result is unfair (same people get weekends), unsafe (people paged at 3 am local) and blind to public holidays. ARotaA generates a fair month rota in the API, explains every assignment, shows times in each person's local zone, and lets engineers swap shifts with a preview of what the swap does.
+A support lead currently fills a monthly on-call spreadsheet by hand for a team spread across India, the Gulf, Europe and the US. The result is unfair (same people get weekends), unsafe (people paged at 3 am local) and blind to public holidays. The Rosta generates a fair month rota in the API, explains every assignment, shows times in each person's local zone, and lets engineers swap shifts with a preview of what the swap does.
 
 This is a take-home (≈8 h budget, 7-day deadline). Reviewers weigh, in order: rota logic quality and explainability → ASSUMPTIONS.md honesty → professional, non-AI-looking UI. "One feature done well beats five done halfway."
 
@@ -224,6 +224,7 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - Swaps need only the counterpart's acceptance; lead sees history.
 - Sign-in is email + password with email-code verification; phone sign-up is disabled (Clerk development mode can't send SMS to India, and engineer linking relies on a verified email).
 - Lead is not on the rota.
+- Product name: "The Rosta" (the brief's "ARotaA" was dropped at the developer's request).
 - Mobile app dropped (developer unfamiliar with mobile); engineers use a responsive web view.
 - Clerk dev instance on free domain (badge, user caps); Render free sleeps.
 - Screen recording started late (after initial AI prompts) — note honestly.

@@ -6,3 +6,4 @@ node_modules/
 *.pdf
 .superpowers/
 practice.test.ts
+.~lock.*

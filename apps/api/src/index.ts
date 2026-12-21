@@ -6,7 +6,7 @@ import { env } from './env';
 // Server entry: open the database, apply any new migrations, start listening.
 const db = createDb(env.DATABASE_URL, env.DATABASE_AUTH_TOKEN);
 await migrateDb(db);
-console.log(`ARotaA API on http://localhost:${env.PORT} (db: ${env.DATABASE_URL.split('?')[0]})`);
+console.log(`The Rosta API on http://localhost:${env.PORT} (db: ${env.DATABASE_URL.split('?')[0]})`);
 
 // Bun starts an HTTP server for any default export with { port, fetch }.
 export default {
