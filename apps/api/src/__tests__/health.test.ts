@@ -18,8 +18,8 @@ describe('HTTP app', () => {
 
   test('CORS allows the web origin only', async () => {
     const app = createApp(await freshDb());
-    const ok = await app.request('/health', { headers: { Origin: 'http://localhost:3000' } });
-    expect(ok.headers.get('access-control-allow-origin')).toBe('http://localhost:3000');
+    const ok = await app.request('/health', { headers: { Origin: 'http://localhost:3100' } });
+    expect(ok.headers.get('access-control-allow-origin')).toBe('http://localhost:3100');
     const evil = await app.request('/health', { headers: { Origin: 'https://evil.example' } });
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();
   });

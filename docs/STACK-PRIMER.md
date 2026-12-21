@@ -227,7 +227,7 @@ The API never sees passwords. The role (lead/engineer) comes from **our** databa
 
 `'use client'` at the top of a file = it runs in the browser (needed for hooks like `useState`, `useQuery`). Our data pages are all client components: they call the API with the user's token.
 
-**Commands (in `apps/web`):** `bun run dev` (http://localhost:3000), `bun run build`, `bun test` (time formatting tests).
+**Commands (in `apps/web`):** `bun run dev` (http://localhost:3100), `bun run build`, `bun test` (time formatting tests).
 
 ## Calling the API from the web (tRPC + React Query)
 
