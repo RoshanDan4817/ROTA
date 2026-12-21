@@ -6,6 +6,7 @@ import { members, rotas, shifts, swapRequests } from '../../db/schema';
 import { ensureHolidays } from '../../holidays/service';
 import { explainShift, generateRota } from '../../rota';
 import { loadEngineInput, teamMembers, toAssignment, toMemberInput } from '../../rota/load';
+import type { Coverage } from '../../rota/types';
 import { authedProcedure, leadProcedure, router } from '../init';
 
 const monthInput = z.object({ month: monthSchema });
@@ -93,7 +94,10 @@ export const rotaRouter = router({
     const rows = (await ctx.db.select().from(shifts).where(eq(shifts.rotaId, rota.id)))
       .sort((a, b) => a.startUtc.localeCompare(b.startUtc) || a.seat - b.seat);
     return {
-      rota: { id: rota.id, month: rota.month, status: rota.status, coverage: { blockHours: rota.blockHours, headcount: rota.headcount }, generatedAt: rota.generatedAt },
+      rota: {
+        id: rota.id, month: rota.month, status: rota.status, generatedAt: rota.generatedAt,
+        coverage: { blockHours: rota.blockHours as Coverage['blockHours'], headcount: rota.headcount as Coverage['headcount'] },
+      },
       shifts: rows.map((s) => ({
         id: s.id, startUtc: s.startUtc, endUtc: s.endUtc, dayIndex: s.dayIndex, blockIndex: s.blockIndex, seat: s.seat,
         memberId: s.memberId, points: s.points, flags: s.flags, explanation: explainShift(toAssignment(s), byId),
