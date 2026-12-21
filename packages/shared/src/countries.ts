@@ -12,6 +12,8 @@ export interface Country {
   weekend: Weekend;
   defaultTimezone: string; // IANA zone
   googleHolidayCalendarId?: string;
+  /** Region whose regional public holidays also apply (matches defaultTimezone), e.g. England for the UK. */
+  holidayRegion?: string;
 }
 
 export const COUNTRIES: readonly Country[] = [
@@ -22,15 +24,15 @@ export const COUNTRIES: readonly Country[] = [
   { code: 'KW', name: 'Kuwait', weekend: 'FRI_SAT', defaultTimezone: 'Asia/Kuwait', googleHolidayCalendarId: 'en.kw' },
   { code: 'OM', name: 'Oman', weekend: 'FRI_SAT', defaultTimezone: 'Asia/Muscat', googleHolidayCalendarId: 'en.om' },
   { code: 'BH', name: 'Bahrain', weekend: 'FRI_SAT', defaultTimezone: 'Asia/Bahrain' },
-  { code: 'GB', name: 'United Kingdom', weekend: 'SAT_SUN', defaultTimezone: 'Europe/London' },
+  { code: 'GB', name: 'United Kingdom', weekend: 'SAT_SUN', defaultTimezone: 'Europe/London', holidayRegion: 'GB-ENG' },
   { code: 'IE', name: 'Ireland', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Dublin' },
   { code: 'DE', name: 'Germany', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Berlin' },
   { code: 'FR', name: 'France', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Paris' },
   { code: 'NL', name: 'Netherlands', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Amsterdam' },
-  { code: 'ES', name: 'Spain', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Madrid' },
+  { code: 'ES', name: 'Spain', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Madrid', holidayRegion: 'ES-MD' },
   { code: 'PL', name: 'Poland', weekend: 'SAT_SUN', defaultTimezone: 'Europe/Warsaw' },
   { code: 'US', name: 'United States', weekend: 'SAT_SUN', defaultTimezone: 'America/New_York' },
-  { code: 'CA', name: 'Canada', weekend: 'SAT_SUN', defaultTimezone: 'America/Toronto' },
+  { code: 'CA', name: 'Canada', weekend: 'SAT_SUN', defaultTimezone: 'America/Toronto', holidayRegion: 'CA-ON' },
 ];
 
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));

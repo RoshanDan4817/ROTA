@@ -210,6 +210,9 @@ The developer is a senior engineer but new to **Bun, tRPC, SQLite and Turso** (a
 - Fairness is measured within peer groups (people who can cover the same blocks); structural imbalance is flagged with fixes, not hidden, and not carried over as a penalty.
 - Regeneration keeps already-started shifts.
 - One team per user; member emails globally unique; sample members use `example.invalid` addresses.
+- Holidays: Nager national holidays + regional ones of the country's main region (England for GB, Madrid for ES, Ontario for CA) — members aren't asked for a region; Scotland/NI-only days must be added manually.
+- Google holiday feeds: "Observance" entries are skipped (not days off); only "Public holiday" entries are used.
+- Holiday sources that error/time out (5 s) are retried after 1 hour; successful fetches are cached 30 days; an outage never blocks generation.
 - Follow-the-sun 3×8 h UTC blocks by default; lead may change block length/headcount.
 - Quiet hours 00:00–05:00 local are avoided; relaxed only when no one else is eligible, and flagged.
 - Holidays and 12 h rest are never relaxed; unfillable slots are shown as gaps.
