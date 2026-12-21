@@ -6,6 +6,7 @@ import { fairnessClasses, peerGroups } from './peerGroups';
 
 export * from './types';
 export { carryOverFrom } from './carryOver';
+export { explainShift } from './explain';
 export { computeMetrics } from './metrics';
 export { fairnessClasses, peerGroups } from './peerGroups';
 
