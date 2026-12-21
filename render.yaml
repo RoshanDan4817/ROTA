@@ -2,7 +2,7 @@
 # Secrets are NOT stored here: `sync: false` makes Render ask for each value.
 services:
   - type: web
-    name: the-rosta-api
+    name: rota-api
     runtime: docker
     plan: free
     dockerfilePath: ./apps/api/Dockerfile
@@ -10,7 +10,7 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: DATABASE_URL # libsql://the-rosta-<you>.turso.io
+      - key: DATABASE_URL # libsql://rota-<you>.turso.io
         sync: false
       - key: DATABASE_AUTH_TOKEN # Turso database token
         sync: false

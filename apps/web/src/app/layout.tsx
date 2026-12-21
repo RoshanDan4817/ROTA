@@ -4,7 +4,7 @@ import { Providers } from '@/lib/trpc';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'The Rosta — On-call rota',
+  title: 'Rota — on-call planner',
   description: 'Fair, follow-the-sun on-call rotas across time zones.',
 };
 

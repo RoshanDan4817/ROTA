@@ -64,7 +64,7 @@ export function AppShell({ role, children }: { role: 'lead' | 'engineer'; childr
       <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-7xl items-center gap-6 px-4">
           <Link href="/" className="flex items-baseline gap-2">
-            <span className="text-[15px] font-semibold tracking-tight">The Rosta</span>
+            <span className="text-[15px] font-semibold tracking-tight">Rota</span>
             <span className="hidden text-[12px] text-subtle sm:inline">{me?.team.name}</span>
           </Link>
           <nav className="hidden h-full items-stretch gap-1 sm:flex">

@@ -118,7 +118,7 @@ Pure functions — no database, network or clock. The API gathers inputs, calls 
 |---|---|---|
 | Your machine | `file:local.db` | the file `apps/api/local.db` (git-ignored) |
 | Tests | `:memory:` | a throwaway database in RAM, fresh for every test |
-| Production | `libsql://the-rosta-….turso.io` + token | hosted Turso |
+| Production | `libsql://rota-….turso.io` + token | hosted Turso |
 
 Same code for all three — only the URL changes (`src/db/client.ts`).
 

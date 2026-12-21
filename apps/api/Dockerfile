@@ -1,4 +1,4 @@
-# The Rosta API — container for Render (or any Docker host).
+# Rota API — container for Render (or any Docker host).
 # Build from the REPO ROOT:  docker build -f apps/api/Dockerfile -t rota-api .
 FROM oven/bun:1.4 AS base
 WORKDIR /app

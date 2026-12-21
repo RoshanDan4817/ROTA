@@ -1,4 +1,4 @@
-// Countries The Rosta supports. Each one drives three things in the API:
+// Countries Rota supports. Each one drives three things in the API:
 //  - weekend:  which local days count as the weekend (fairness weight)
 //  - defaultTimezone: pre-filled when the lead picks the country
 //  - googleHolidayCalendarId: fallback holiday source for countries
