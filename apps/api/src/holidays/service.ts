@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, like, lte, ne, or } from 'drizzle-orm';
 import { DateTime } from 'luxon';
-import type { Db } from '../db/client';
+import type { DbOrTx } from '../db/client';
 import { holidayFetches, holidays } from '../db/schema';
 import type { HolidayInput } from '../rota/types';
 import { DEFAULT_TIMEOUT_MS, type Fetcher } from './fetcher';
@@ -29,7 +29,7 @@ export interface HolidayStatus {
 }
 
 export async function ensureHolidays(
-  db: Db,
+  db: DbOrTx,
   countries: string[],
   year: number,
   opts: { force?: boolean; fetcher?: Fetcher; now?: Date; timeoutMs?: number } = {},
@@ -93,7 +93,7 @@ export async function ensureHolidays(
   return out;
 }
 
-async function countFetched(db: Db, country: string, year: number): Promise<number> {
+async function countFetched(db: DbOrTx, country: string, year: number): Promise<number> {
   const rows = await db
     .select({ id: holidays.id })
     .from(holidays)
@@ -107,7 +107,7 @@ async function countFetched(db: Db, country: string, year: number): Promise<numb
  * (shifts near midnight UTC can fall on a neighbouring local date).
  * Manual '__removed__' entries hide a fetched holiday for this team.
  */
-export async function holidaysFor(db: Db, teamId: string, countries: string[], month: string): Promise<HolidayInput[]> {
+export async function holidaysFor(db: DbOrTx, teamId: string, countries: string[], month: string): Promise<HolidayInput[]> {
   if (countries.length === 0) return [];
   const first = DateTime.fromISO(`${month}-01`);
   const from = first.minus({ days: 1 }).toISODate()!;
