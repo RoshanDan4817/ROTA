@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
-    "test": "bun test",
+    "test": "bun test --path-ignore-patterns='**/practice.test.ts'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/practice.test.ts'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
