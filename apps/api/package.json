@@ -10,15 +10,22 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "test": "bun test --path-ignore-patterns='**/practice.test.ts'",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun src/db/migrate-cli.ts",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@hono/trpc-server": "^0.4.2",
+    "@libsql/client": "^0.18.0",
     "@rota/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.4",
-    "luxon": "^3.7.2"
+    "luxon": "^3.7.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/luxon": "^3.7.6"
+    "@types/luxon": "^3.7.6",
+    "drizzle-kit": "^0.31.11"
   }
 }

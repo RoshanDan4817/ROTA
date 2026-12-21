@@ -97,3 +97,56 @@ Pure functions — no database, network or clock. The API gathers inputs, calls 
 **See it run:** `cd apps/api && bun scripts/print-rota.ts 2026-12` prints the month grid, per-person load and warnings; add `why 25 2` to explain day 25, block 2.
 
 **Luxon** (date library): `DateTime.fromISO(iso, { zone: 'utc' }).setZone('Asia/Kolkata')` converts a UTC time to Indian local time, applying daylight-saving rules for that date. `.toFormat('HH:mm')` formats it; `.weekday` gives Mon=1 … Sun=7.
+
+---
+
+## SQLite, libSQL and Turso (the database)
+
+**What it is.** SQLite is a full SQL database stored in **one file** — no server process, no install, no user/password. libSQL is a compatible fork that can also talk to a hosted copy; **Turso** is that hosted copy (free tier), used in production.
+**Closest thing you know.** MySQL, minus the server. Same `SELECT / INSERT / JOIN / UNIQUE / FOREIGN KEY` ideas.
+
+**How this repo uses it.**
+| Where | `DATABASE_URL` | What it is |
+|---|---|---|
+| Your machine | `file:local.db` | the file `apps/api/local.db` (git-ignored) |
+| Tests | `:memory:` | a throwaway database in RAM, fresh for every test |
+| Production | `libsql://arotaa-….turso.io` + token | hosted Turso |
+
+Same code for all three — only the URL changes (`src/db/client.ts`).
+
+**Look inside the local file:**
+```bash
+cd apps/api
+sqlite3 local.db '.tables'                    # list tables
+sqlite3 local.db 'select name, country_code from members;'
+sqlite3 local.db '.schema members'            # the CREATE TABLE statement
+```
+
+**Differences from MySQL worth knowing.** No real boolean or date types: we store booleans as 0/1 and timestamps as ISO text (`2026-12-01T08:00:00.000Z`). Foreign keys are off by default — `migrateDb` turns them on.
+
+## Drizzle ORM
+
+**What it is.** A TypeScript ORM: tables are defined in code, queries are typed.
+**Closest thing you know.** Sequelize / Prisma, but thinner — queries look like SQL.
+
+**How this repo uses it.**
+- `src/db/schema.ts` — every table, column, unique rule and foreign key.
+- `drizzle/0000_….sql` — SQL generated from the schema (the "migration"). Committed.
+- `src/db/migrate.ts` — applies pending migrations; the API calls it on start-up.
+
+```ts
+// SELECT * FROM members WHERE team_id = ?
+await db.select().from(members).where(eq(members.teamId, teamId));
+// INSERT
+await db.insert(members).values({ teamId, name: 'Asha', email: 'asha@x.com', countryCode: 'IN', timezone: 'Asia/Kolkata' });
+```
+
+| Command (in `apps/api`) | What it does |
+|---|---|
+| `bun run db:generate` | After editing `schema.ts`: write a new SQL migration file |
+| `bun run db:migrate` | Apply migrations to `DATABASE_URL` |
+| `bun run db:studio` | Open a browser UI to browse/edit data |
+
+**Common errors.** `UNIQUE constraint failed: members.email` — that email is already on a team. `no such table` — run `bun run db:migrate`. Changed `schema.ts` but nothing happened — run `db:generate` first, then `db:migrate`.
+
+**The tables (spec §9).** `teams`, `users` (one per signed-in person, role lead/engineer), `members` (people on a rota; `user_id` links once they sign up), `holidays` + `holiday_fetches` (cache), `rotas` (one per team per month, with stored metrics), `shifts` (one per slot), `swap_requests`.
